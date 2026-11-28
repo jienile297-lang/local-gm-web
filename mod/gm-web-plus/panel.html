@@ -140,8 +140,8 @@
   <div class="notice">
     <div>
       <b id="ntB">指令由服务器 Gateway 执行，角色必须在线。</b>
-      <span id="ntT">发送桥开着时点「发送」：自动切到游戏 → 开聊天 → 粘贴 → 回车，约 0.5 秒完成，和手动粘贴等价。
-      桥没开就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。</span>
+      <span id="ntT">点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。
+      连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。</span>
       <span id="bridgehint"></span>
     </div>
   </div>
@@ -1323,11 +1323,11 @@ function applyUI(){
   $("#q").placeholder = en ? "Search: level / unique / gem / travel ..." : "搜索：等级 / 暗金 / 宝石 / 传送 …";
   set("ntB", en ? "Commands run on the Gateway, so the character must be online." : "指令由服务器 Gateway 执行，角色必须在线。");
   set("ntT", en
-    ? "With the bridge running, Send switches to the game, opens chat, pastes and hits Enter in about half a second, exactly like pasting by hand. Without it you fall back to copy mode: click Copy, then Ctrl+V in game."
-    : "发送桥开着时点「发送」：自动切到游戏 → 开聊天 → 粘贴 → 回车，约 0.5 秒完成，和手动粘贴等价。桥没开就退回复制模式，点「复制」再回游戏 Ctrl+V。");
+    ? "Send runs the command on the server, exactly as if you typed it in chat -- no keystrokes, no window stealing, about 0.05 s. The reply lands in the in-game chat. If it cannot reach the server you fall back to copy mode: click Copy, then Ctrl+V in game."
+    : "点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。连不上就退回复制模式，点「复制」再回游戏 Ctrl+V。");
   $("#ntT").innerHTML = en
-    ? 'With the bridge running, Send switches to the game, opens chat, pastes and hits Enter in about half a second, exactly like pasting by hand. Without it you fall back to copy mode: click Copy, then <code>Ctrl+V</code> in game.'
-    : '发送桥开着时点「发送」：自动切到游戏 → 开聊天 → 粘贴 → 回车，约 0.5 秒完成，和手动粘贴等价。桥没开就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。';
+    ? 'Send runs the command on the server, exactly as if you typed it in chat -- no keystrokes, no window stealing, about 0.05 s. The reply lands in the in-game chat. If it cannot reach the server you fall back to copy mode: click Copy, then <code>Ctrl+V</code> in game.'
+    : '点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。';
   set("mLabel", en ? "Type a command" : "手写任意指令");
   $("#manual").placeholder = en ? "/timeless 3 or /voices 7 or /quest_flag a1q1-KilledHillock"
                                : "/timeless 3 或 /voices 7 或 /quest_flag a1q1-KilledHillock";
@@ -1353,10 +1353,10 @@ function applyUI(){
   refreshBridgeUI();
 }
 
-/* ---------- 发送桥（127.0.0.1:17777） ---------- */
+/* ---------- the mod on 127.0.0.1:6111 ---------- */
 const BRIDGE = (location.protocol === "http:" || location.protocol === "https:")
-  ? ""                                 // 页面由桥自己发出：同源，用相对路径
-  : "http://127.0.0.1:17777";          // 直接双击打开 html：指向本机桥
+  ? ""                                 // served by the mod itself: same origin, relative paths
+  : "http://127.0.0.1:6111";           // opened from disk: talk to the mod directly          // 直接双击打开 html：指向本机桥
 let bridgeOk = false;
 let bridgeErr = false;
 let bridgeGame = null;
@@ -1394,8 +1394,8 @@ function refreshBridgeUI(){
     setChip(en ? "Bridge: offline" : "发送桥：未连接", "off");
     setHint(location.protocol === "file:"
       ? (en
-          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs <b>start-bridge.cmd</b> running; then open http://127.0.0.1:17777</span>'
-          : '　<span style="color:var(--gold)">想一键发送：先双击 <b>start-bridge.cmd</b>，再打开 http://127.0.0.1:17777</span>')
+          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs the <b>gm-web-plus</b> mod; open http://127.0.0.1:6111</span>'
+          : '　<span style="color:var(--gold)">想一键发送：装上 <b>gm-web-plus</b> mod，再打开 http://127.0.0.1:6111</span>')
       : (en
           ? '&nbsp;<span style="color:var(--red)">The bridge is not responding; check whether its console window is still open.</span>'
           : '　<span style="color:var(--red)">发送桥没响应，看看启动它的黑窗口还在不在。</span>'));
@@ -1431,8 +1431,8 @@ async function pingBridge(){
 async function sendCmd(cmd){
   if (!cmd) return false;
   if (!bridgeOk){
-    toast(isEn() ? "Bridge is offline: start start-bridge.cmd (or start-bridge-en.cmd), then open http://127.0.0.1:17777"
-                 : "发送桥没开：双击「start-bridge.cmd」，再打开 http://127.0.0.1:17777", true);
+    toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?"
+                 : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true);
     return false;
   }
   try {
@@ -1459,11 +1459,11 @@ async function sendCmd(cmd){
   }
 }
 
-/* 「备份存档」按钮：不发送任何指令，只让桥拍一张快照 */
+/* the Snapshot saves button: no command is sent, the server just snapshots the saves */
 async function fuseNow(){
   if (!bridgeOk){
-    toast(isEn() ? "Bridge is offline: start start-bridge.cmd first"
-                 : "发送桥没开：先双击 start-bridge.cmd", true);
+    toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?"
+                 : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true);
     return false;
   }
   try {
@@ -1806,7 +1806,7 @@ $("#manualcopy").onclick = async () => {
 $("#manual").addEventListener("keydown", e => { if (e.key === "Enter") $("#manualsend").click(); });
 $("#sendnext").onclick = async () => {
   if (!queue.length){ toast(isEn() ? "The queue is empty" : "队列是空的", true); return; }
-  if (!bridgeOk){ toast(isEn() ? "Bridge is offline: start start-bridge.cmd (or start-bridge-en.cmd) first" : "发送桥没开：先双击「start-bridge.cmd」", true); return; }
+  if (!bridgeOk){ toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?" : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true); return; }
   const ok = await sendCmd(queue[0]);
   if (!ok) return;
   queue.shift(); saveQ(); renderQ();
