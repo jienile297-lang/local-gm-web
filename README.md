@@ -35,7 +35,7 @@
 3. 浏览器里点「发送」
 ```
 
-前提：LocalExile **0.6.1-beta**、`gm-commands` mod 已加载（游戏里输入 `/commands` 能列出指令）、Windows PowerShell 5.1。
+前提：LocalExile **0.6.1-beta**、`gm-commands` mod 已加载（游戏里输入 `/commands` 能列出指令）、Windows PowerShell 5.1。Python 3 **不用自己装** —— LocalExile 自带 `Tools\python\python.exe`，桥会自动用它；实在没有也只是不拍快照，发指令不受影响。
 
 详细说明见 **[GUIDE.md](GUIDE.md)**，英文见 **[README-EN.md](README-EN.md)**。
 

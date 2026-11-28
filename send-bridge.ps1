@@ -61,6 +61,19 @@ function Get-Game {
 # backup API, because characters.db runs in WAL mode and a file copy would miss
 # whatever is still in characters.db-wal.
 
+function Find-GameRoot {
+  if ($GameFolder) { return $GameFolder }
+  # the Gateway runs from <game>\app, so its own path names the install
+  foreach ($p in [System.Diagnostics.Process]::GetProcesses()) {
+    try {
+      if ($p.ProcessName -notmatch '^GameServer\.Gateway$') { continue }
+      if (-not $p.Path) { continue }
+      return (Split-Path (Split-Path $p.Path -Parent) -Parent)
+    } catch { }
+  }
+  return $null
+}
+
 function Find-Python {
   foreach ($n in @("python.exe", "python3.exe")) {
     $c = Get-Command $n -ErrorAction SilentlyContinue
@@ -73,6 +86,16 @@ function Find-Python {
       "C:\Python311\python.exe")) {
     if (Test-Path $p) { return $p }
   }
+  # LocalExile ships its own Python under Tools\python, so a plain install of the
+  # game has one even when nothing was installed system-wide.
+  $root = Find-GameRoot
+  if ($root) {
+    foreach ($p in @(
+        (Join-Path $root "Tools\python\python.exe"),
+        (Join-Path $root "tools\python\python.exe"))) {
+      if (Test-Path $p) { return $p }
+    }
+  }
   return $null
 }
 
@@ -82,15 +105,8 @@ function Find-DataFolder {
     if (Test-Path (Join-Path $GameFolder "characters.db"))       { return $GameFolder }
     return $null
   }
-  # the Gateway runs from <game>\app, so its own path names the install
-  foreach ($p in [System.Diagnostics.Process]::GetProcesses()) {
-    try {
-      if ($p.ProcessName -notmatch '^GameServer\.Gateway$') { continue }
-      if (-not $p.Path) { continue }
-      $root = Split-Path (Split-Path $p.Path -Parent) -Parent
-      if (Test-Path (Join-Path $root "data\characters.db")) { return (Join-Path $root "data") }
-    } catch { }
-  }
+  $root = Find-GameRoot
+  if ($root -and (Test-Path (Join-Path $root "data\characters.db"))) { return (Join-Path $root "data") }
   return $null
 }
 

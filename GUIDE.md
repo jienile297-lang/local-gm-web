@@ -31,6 +31,9 @@ local-gm-web\
 2. **`gm-commands` mod 已加载**。面板里 144 条指令全部由它提供，没有它面板只能干看。
    验证方法：游戏聊天里输入 `/commands`，能列出指令就说明它在。
 3. **PowerShell 5.1**（Windows 自带的那个就行，不用装 7）。
+4. **Python 3 —— 不需要自己装。** LocalExile 自带一份 `Tools\python\python.exe`，桥的
+   `Find-Python` 在 PATH 和常见安装位置都找不到时会回退到它。只有保险丝用得上 Python；
+   真找不到时桥照常发指令，只是不拍快照。
 
 ---
 
@@ -254,7 +257,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 | 指令发出去了，聊天里回 `Unknown command` | 那个 mod 没加载。先 `/commands` 看看有没有这条 |
 | `lx-settings.py` 报 `cannot write` | 服务还在跑。退出游戏、等服务停掉再改 |
 | 切了英文又变回中文 | 语言记在浏览器里，换个浏览器/清了缓存就回到默认中文；点一次按钮重新选即可，或用 `?lang=en` 锁住 |
-| 面板提示「保险丝」但没生成快照 | 桥的 Python 找不到，或找不到游戏目录。看黑窗口里的 `fuse:` 那行；可加 `-GameFolder D:\LocalExile` |
+| 面板提示「保险丝」但没生成快照 | 桥找不到游戏目录（`fuse:` 那行会写）。加 `-GameFolder D:\LocalExile` 明确指路 |
 | 还原时脚本说 `the servers are still running` | 这是故意的。先关 Waypoint / `LocalExile.exe`，等 6112 端口消失再还原 |
 | 还原后进游戏还是旧数据 | 大概率是没删 `-wal`。手动把 `characters.db-wal`、`characters.db-shm` 删掉再启动 |
 | 快照占空间太多 | `-FuseKeep 5` 少留几份；一份约 1.7 MB，默认 12 份约 20 MB |

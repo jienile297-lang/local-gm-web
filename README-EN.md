@@ -29,6 +29,9 @@ local-gm-web\
 2. The **`gm-commands`** mod is loaded — it provides every one of the 144 panel commands.
    Check: type `/commands` in chat; if a list appears, it's there.
 3. Windows PowerShell 5.1 (the built-in one is fine).
+4. Python 3 — **you do not need to install it.** LocalExile ships one at
+   `<game>\Tools\python\python.exe` and the bridge falls back to it. Only the fuse
+   needs it; without any Python the bridge still sends commands, just without snapshots.
 
 ---
 
