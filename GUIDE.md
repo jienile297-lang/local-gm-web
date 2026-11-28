@@ -1,7 +1,6 @@
 ﻿# LocalExile GM 工具箱 · 使用教程
 
 一个不碰服务端代码的外挂式 GM 面板：网页上点「发送」，指令自动打进游戏聊天框。
-配套一个脚本 mod（`we`），负责两条原版指令做不到的事——自选词缀的守望之眼 / 崇高愿景。
 
 适用环境：LocalExile **0.6.1-beta**（客户端 3.29.3c / 3.29.3d），Windows。
 
@@ -14,18 +13,13 @@ LocalExile-gm-wbe\
 ├─ GUIDE.md                  ← 你正在看的这份（中文手册）
 ├─ README-EN.md              ← 英文快速上手
 ├─ README.md                 ← 仓库首页（中英双语）
-├─ LocalExile-panel.html     ← 主面板，146 条指令，中英双语（右上角切换）
+├─ LocalExile-panel.html     ← 主面板，144 条指令，中英双语（右上角切换）
 ├─ start-bridge.cmd          ← 双击它。中文面板
 ├─ start-bridge-en.cmd       ← 同上，打开就是英文面板
 ├─ send-bridge.ps1           ← 桥的本体（两个 .cmd 都调用它，不用手动跑）
-├─ tools\
-│  └─ lx-settings.py         ← 改 world.db 里的世界参数（经验、掉落、怪物…）
-└─ Mods\
-   └─ we\
-      └─ we.cs               ← 可选。提供 /we 和 /sv 两条指令
+└─ tools\
+   └─ lx-settings.py         ← 改 world.db 里的世界参数（经验、掉落、怪物…）
 ```
-
-**只有 `Mods\we` 需要往游戏目录里放，其余全部就地运行。**
 
 ---
 
@@ -33,7 +27,7 @@ LocalExile-gm-wbe\
 
 1. **LocalExile 已经装好并能进游戏**，角色已经站在城里。
    本机的安装位置是 `D:\LocalExile`，下面都以它为例。
-2. **`gm-commands` mod 已加载**。面板里 144/146 条指令是它提供的，没有它面板只能干看。
+2. **`gm-commands` mod 已加载**。面板里 144 条指令全部由它提供，没有它面板只能干看。
    验证方法：游戏聊天里输入 `/commands`，能列出指令就说明它在。
 3. **PowerShell 5.1**（Windows 自带的那个就行，不用装 7）。
 
@@ -93,7 +87,7 @@ LocalExile send bridge is up
 | 角色 | 改等级、加经验、改金币、回血、无敌、改移速 |
 | 天赋与升华 | 天赋点、重置、选升华、试炼旗标、万神殿 |
 | 装备与宝石 | 发装备、发宝石、满 roll、打孔、腐蚀 |
-| 珠宝与纹身 | 永恒珠宝、范围珠宝、守望之眼、崇高愿景、纹身 |
+| 珠宝与纹身 | 永恒珠宝、范围珠宝、纹身 |
 | 传送与怪物 | 传送、刷怪、改怪物、NPC |
 | 地图与终局 | 地图、Atlas、幽邃、矿坑 |
 | 仓库与场景 | 仓库页、传送点、藏身处、传送门外观 |
@@ -128,7 +122,7 @@ LocalExile send bridge is up
 **第一次打开时跟浏览器语言走**：系统或浏览器是中文就进中文，其他语言一律进英文。
 之后你手动点过按钮，就以你的选择为准（存在浏览器里，下次打开还是上次那个）。
 
-- 切换范围是**全部**：标题、146 张卡的名称与说明、字段标签、下拉选项、按钮、提示、搜索框占位符。
+- 切换范围是**全部**：标题、144 张卡的名称与说明、字段标签、下拉选项、按钮、提示、搜索框占位符。
 - **指令本身不翻译**。`/set_level 90` 切到英文模式还是 `/set_level 90`——指令是服务器认的，翻了就发不出去。
 - 已经填进卡片的值、待发送队列、当前搜索词，切换时都保留。
 - 选择记在浏览器里（`localStorage`），下次打开还是上次的语言。
@@ -138,80 +132,14 @@ LocalExile send bridge is up
 
 英文模式下唯一还显示中文的地方就是那个「中文」按钮——它得让你能切回来。
 
-### 面板上的 146 张卡 vs 服务器实际指令
+### 面板上的 144 张卡 vs 服务器实际指令
 
-卡片是按本机 Gateway 导出的 144 条指令 + 2 条 mod 指令做的，一一对应。
+卡片是按本机 Gateway 导出的 144 条指令做的，一条不差。
 不同的 LocalExile 版本指令可能增减，以游戏里 `/commands` 的输出为准。
 
 ---
 
-## 五、`we` mod：守望之眼与崇高愿景
-
-### 为什么要它
-
-游戏自带的发物品指令只管底材，**不管外观和唯一名**：
-
-- `/item_give {...rarity:"unique", visual:...}` → `visual` 被静默忽略，出来是**白底的普通三相珠宝**，没有暗金名和图标。
-- `/item Watcher's Eye` → 图标和名字对，但两条光环词缀是**随机**的，不能选。
-- `/item_mod` 之类的只能改**手持**物品，没法自动选中背包里的东西。
-
-所以「选词缀 + 要有暗金图标」这两件事同时要，只能加一个脚本 mod。
-
-### 怎么装
-
-把包里的 `Mods\we` 整个文件夹复制到：
-
-```
-D:\LocalExile\Mods\Binaries\we\
-```
-
-也就是最终长这样：
-
-```
-D:\LocalExile\Mods\Binaries\we\we.cs
-```
-
-Gateway 会**自动热加载**（大约 0.4 秒），不需要重启服务、不需要重启游戏。
-聊天里会冒出一行 `Mods: loaded we 0 (script, 2 hook(s))`。
-如果没看到，去看 `D:\LocalExile\logs\live-gateway.log`，搜索 `[mods] we`。
-
-### 怎么用
-
-**守望之眼**（2–3 条自选光环词缀，满 roll，物品等级 86）：
-
-```
-/we GraceIncreasedMovementSpeed HatredColdPenetration ZealotryCastSpeed
-/we list          列出全部 87 条光环词缀的 id
-```
-
-出来的是带暗金图标和名字的守望之眼，固定附三条基础属性
-（能量护盾上限 +(4-6)%、生命上限 +(4-6)%、魔力上限 +(4-6)%）+ 你指定的光环词缀，每条都是区间顶值。
-
-只填两条 = 普通版本；填三条 = ilvl 86 版本。
-
-**崇高愿景**（17 个光环任选，满 roll，物品等级 84）：
-
-```
-/sv Zealotry
-/sv Hatred
-/sv list          列出 17 个光环
-```
-
-出来的是「技能光环在你身上效果提高 (20-40)%」+ 该光环专属效果，同时禁用其余光环技能。
-
-### 不用面板也能发
-这两条就是普通聊天指令，游戏里直接手打也行。
-
-### 想停用
-把 `we` 文件夹改名或移走，下次热加载就卸载了。面板里那两张卡随之失效，其它 144 张不受影响。
-
-### 它改动什么
-只注册两条聊天指令，不订阅游戏事件、不改存档结构、不改游戏规则。
-生成物品用的 API 和游戏自己的暗金生成走同一条路（`ItemCatalog.Create` + 暗金视觉 + `NameWords`）。
-
----
-
-## 六、`tools\lx-settings.py`：改世界参数
+## 五、`tools\lx-settings.py`：改世界参数
 
 面板改的是**角色**，这个脚本改的是**世界**——经验倍率、掉落倍率、怪物密度、插槽上限、金币倍率等，一共 142 个键。
 
@@ -265,7 +193,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 七、出问题怎么办
+## 六、出问题怎么办
 
 | 现象 | 原因 / 解决 |
 |---|---|
@@ -274,10 +202,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 | 桥回 `game not running` | 游戏没开，或 `Game.patched.exe` 的窗口标题不含 "Path of Exile" |
 | 桥回 `port 17777 被占用` | 已经有一个桥在跑了。关掉旧窗口，或改用 `-Port 17778` |
 | 指令发出去了，聊天里回 `Unknown command` | 那个 mod 没加载。先 `/commands` 看看有没有这条 |
-| `/we` 说不认识这个 id | 用 `/we list` 列出准确的 87 条 id，注意大小写和末尾下划线（有的 id 带 `__` 或 `_`） |
-| `/we` 生成的是白底三相珠宝 | 说明用错了指令。面板里的 `/we` 卡是走 mod 的；`/item_give` 那条永远是白底 |
 | `lx-settings.py` 报 `cannot write` | 服务还在跑。退出游戏、等服务停掉再改 |
-| `we.cs` 改了不生效 | 看 `D:\LocalExile\logs\live-gateway.log` 里的 `[mods] we not loaded: ...`，那是编译错误（含行号列号） |
 | 切了英文又变回中文 | 语言记在浏览器里，换个浏览器/清了缓存就回到默认中文；点一次按钮重新选即可，或用 `?lang=en` 锁住 |
 
 日志位置：
@@ -287,19 +212,18 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 八、安全边界
+## 七、安全边界
 
 - 桥**只监听 127.0.0.1**，外网连不进来。
 - 桥只做三件事：找游戏窗口、写剪贴板、发 `Enter` / `Ctrl+V` / `Enter`。
   **不读游戏内存，不碰协议，不算一丁点数据。**
 - 面板是纯 HTML 单文件，没有外链、没有统计、不联网（除了访问本机 17777）。
   你可以直接右键看源码。
-- `we.cs` 是纯文本，几十行，能读懂；它只调用 Gateway 公开的 mod API。
 - `lx-settings.py` 改的是本机 `world.db`，改前自动备份。
 
 ---
 
-## 九、一分钟速查
+## 八、一分钟速查
 
 ```
 1. Waypoint → Play → 进游戏站城里
@@ -314,12 +238,11 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 /god
 /gold 100000
 /item Mageblood max
-/we GraceIncreasedMovementSpeed ZealotryCastSpeed
-/sv Zealotry
+/set_speed 60
 ```
 
-装 `we` mod（只用一次）：
+想改世界参数（经验、掉落、怪物密度）：双击桥窗口以外的命令行，跑
 
 ```
-把 Mods\we 整个复制到 D:\LocalExile\Mods\Binaries\
+python tools\lx-settings.py --list drop
 ```
