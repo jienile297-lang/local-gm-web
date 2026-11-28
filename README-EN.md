@@ -17,7 +17,6 @@ LocalExile-gm-wbe\
 ├─ GUIDE.md                  ← full Chinese manual (more detail)
 ├─ LocalExile-panel.html     ← the panel, 146 commands, Chinese/English
 ├─ start-bridge-en.cmd       ← double-click this. Opens the panel in English
-├─ 启动发送桥.cmd             ← same thing, opens the panel in Chinese
 ├─ send-bridge.ps1           ← the bridge itself (called by the .cmd files)
 ├─ tools\lx-settings.py      ← edit world settings (XP, drops, monster density…)
 └─ Mods\we\we.cs             ← optional. Provides /we and /sv
@@ -74,12 +73,10 @@ Prefer not to send? Click **Copy** and press Ctrl+V yourself. Sending several? C
 The panel **follows your browser on the first visit**: a Chinese browser opens it in
 Chinese, every other language opens it in English. After that, whatever you picked wins.
 
-The **`EN` / `中文` button in the top-right** swaps the whole page instantly, no reload.
-
-| Currently | Button shows | Becomes |
-|---|---|---|
-| Chinese | `EN` | English UI |
-| English | `中文` | Chinese UI |
+The **language button in the top-right** swaps the whole page instantly, no reload. It is
+labelled in the language it switches *to* — in English mode it carries a two-character
+Chinese label, the only non-English text on the page, so a Chinese reader can always find
+the way back. Type `?lang=zh` if you would rather skip the click.
 
 - Everything switches: titles, all 146 card names and descriptions, field labels,
   dropdown options, buttons, toasts, search placeholder.
@@ -186,7 +183,7 @@ The script looks for `..\data\world.db` relative to itself. Override with
 | Green light but Send does nothing | Another window is focused in game (options, Esc menu). Press `Esc` twice, retry |
 | Bridge says `game not running` | Game closed, or `Game.patched.exe` has no window titled "Path of Exile" |
 | Bridge says port 17777 in use | Another bridge is running. Close it, or start with `-Port 17778` |
-| Panel opens in the wrong language | Your browser language set it, or an earlier click is remembered. Use the `EN`/`中文` button, or `?lang=` |
+| Panel opens in the wrong language | Your browser language set it, or an earlier click is remembered. Use the top-right language button, or `?lang=` |
 | Chat replies `Unknown command` | That mod isn't loaded. Type `/commands` and check |
 | `/we` doesn't know an id | Run `/we list`; watch for trailing underscores (`__`, `_`) and case |
 | `/we` gives a plain white jewel | You used `/item_give` — that path can't set the unique art |

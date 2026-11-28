@@ -19,8 +19,8 @@
 | 文件 | 作用 |
 |---|---|
 | `LocalExile-panel.html` | **主面板**。146 张卡片，覆盖本机 Gateway 的全部指令 + 2 条 mod 指令。填参数 → 点「发送」→ 指令自动打进游戏。中英双语，右上角切换；首次打开跟浏览器语言走。 |
-| `启动发送桥.cmd` | **发送桥启动器（中文）**。双击，面板以中文打开。 |
-| `start-bridge-en.cmd` | **发送桥启动器（英文）**。双击，面板以英文打开。 |
+| `start-bridge.cmd` | **发送桥启动器（中文面板）**。双击，面板以中文打开。 |
+| `start-bridge-en.cmd` | **发送桥启动器（英文面板）**。双击，面板以英文打开。 |
 | `send-bridge.ps1` | 桥的本体，由上面两个 `.cmd` 调用。在 `127.0.0.1:17777` 上提供一个小服务，负责「把指令粘进游戏」：找到游戏窗口、写剪贴板、发 `Enter`/`Ctrl+V`/`Enter`。不读内存、不碰协议。 |
 | `Mods/we/we.cs` | 可选脚本 mod。提供 `/we`（自选光环词缀的守望之眼）和 `/sv`（崇高愿景），带正确的暗金图标与名字。 |
 | `tools/lx-settings.py` | 改 `world.db` 里的世界参数（经验、掉落、怪物密度…共 142 个键），改前自动备份。 |
@@ -31,7 +31,7 @@
 
 ```
 1. Waypoint → Play，角色站进城里
-2. 双击 启动发送桥.cmd（黑色窗口别关）
+2. 双击 start-bridge.cmd（黑色窗口别关）
 3. 浏览器里点「发送」
 ```
 
@@ -90,8 +90,8 @@ A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the
 | File | What it does |
 |---|---|
 | `LocalExile-panel.html` | **The panel.** 146 cards covering every Gateway command plus two mod commands. Fill in the fields, hit **Send**, and the command is typed into the in-game chat. Bilingual, toggle top-right; the first visit follows your browser language. |
-| `启动发送桥.cmd` | Bridge launcher, opens the panel in **Chinese**. |
-| `start-bridge-en.cmd` | Bridge launcher, opens the panel in **English**. |
+| `start-bridge.cmd` | Bridge launcher, opens the panel in **Chinese**. |
+| `start-bridge-en.cmd` | Same bridge, opens the panel in **English**. |
 | `send-bridge.ps1` | The bridge itself, called by both `.cmd` files. A tiny `127.0.0.1:17777` service that focuses the game window, writes the clipboard and sends `Enter`/`Ctrl+V`/`Enter`. No memory reads, no protocol, no data. |
 | `Mods/we/we.cs` | Optional script mod adding `/we` (Watcher's Eye with aura mods of your choosing, correct unique icon and name) and `/sv` (Sublime Vision). |
 | `tools/lx-settings.py` | Edit the 142 world settings in `world.db` (XP, drops, monster density…), with an automatic backup. |
@@ -99,7 +99,7 @@ A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the
 
 ```
 1. Waypoint → Play, wait until you're standing in an area
-2. Double-click start-bridge-en.cmd (keep the black window open)
+2. Double-click start-bridge.cmd (Chinese) or start-bridge-en.cmd (English); keep the black window open
 3. Click Send in the browser
 ```
 

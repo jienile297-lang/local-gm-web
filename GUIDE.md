@@ -1,4 +1,4 @@
-# LocalExile GM 工具箱 · 使用教程
+﻿# LocalExile GM 工具箱 · 使用教程
 
 一个不碰服务端代码的外挂式 GM 面板：网页上点「发送」，指令自动打进游戏聊天框。
 配套一个脚本 mod（`we`），负责两条原版指令做不到的事——自选词缀的守望之眼 / 崇高愿景。
@@ -15,7 +15,7 @@ LocalExile-gm-wbe\
 ├─ README-EN.md              ← 英文快速上手
 ├─ README.md                 ← 仓库首页（中英双语）
 ├─ LocalExile-panel.html     ← 主面板，146 条指令，中英双语（右上角切换）
-├─ 启动发送桥.cmd            ← 双击它。中文面板
+├─ start-bridge.cmd          ← 双击它。中文面板
 ├─ start-bridge-en.cmd       ← 同上，打开就是英文面板
 ├─ send-bridge.ps1           ← 桥的本体（两个 .cmd 都调用它，不用手动跑）
 ├─ tools\
@@ -49,7 +49,7 @@ LocalExile-gm-wbe\
 > 面板只负责「把指令打进聊天框」，指令本身由服务器的 Gateway 执行，
 > 所以**角色必须在线**，否则发了没反应。
 
-### 第 2 步：双击 `启动发送桥.cmd`
+### 第 2 步：双击 `start-bridge.cmd`
 
 会弹一个黑色窗口，显示：
 
@@ -65,6 +65,7 @@ LocalExile send bridge is up
 （想关的时候直接关窗口或按 Ctrl+C。）
 
 > 英文用户双击 **`start-bridge-en.cmd`**，面板会直接以英文打开。
+> 两个文件只是同名脚本的不同 `-Lang` 参数，`send-bridge.ps1` 是同一个。
 > 两个 `.cmd` 只差一个 `-Lang` 参数，桥本身完全一样。
 
 ### 第 3 步：在面板上点「发送」
@@ -268,7 +269,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 | 现象 | 原因 / 解决 |
 |---|---|
-| 面板顶部灯是灰的「未连接」 | 桥没起。双击 `启动发送桥.cmd`，别关那个黑窗口 |
+| 面板顶部灯是灰的「未连接」 | 桥没起。双击 `start-bridge.cmd`，别关那个黑窗口 |
 | 灯绿了但点了发送没反应 | 游戏窗口开着别的面板（如选项、ESC 菜单）。先按两下 `Esc` 关掉再发 |
 | 桥回 `game not running` | 游戏没开，或 `Game.patched.exe` 的窗口标题不含 "Path of Exile" |
 | 桥回 `port 17777 被占用` | 已经有一个桥在跑了。关掉旧窗口，或改用 `-Port 17778` |
@@ -302,7 +303,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ```
 1. Waypoint → Play → 进游戏站城里
-2. 双击 启动发送桥.cmd（黑窗口留着）
+2. 双击 start-bridge.cmd（黑窗口留着）
 3. 浏览器里点「发送」
 ```
 
