@@ -140,8 +140,8 @@
   <div class="notice">
     <div>
       <b id="ntB">指令由服务器 Gateway 执行，角色必须在线。</b>
-      <span id="ntT">点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。
-      连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。</span>
+      <span id="ntT">两种后端自动识别：<b>gm-web-plus</b> mod（:6111）由服务器直接执行，不模拟键盘、不抢窗口焦点；<b>start-bridge.cmd</b>（:17777）模拟键盘把指令粘进游戏。
+      都连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。</span>
       <span id="bridgehint"></span>
     </div>
   </div>
@@ -1323,11 +1323,11 @@ function applyUI(){
   $("#q").placeholder = en ? "Search: level / unique / gem / travel ..." : "搜索：等级 / 暗金 / 宝石 / 传送 …";
   set("ntB", en ? "Commands run on the Gateway, so the character must be online." : "指令由服务器 Gateway 执行，角色必须在线。");
   set("ntT", en
-    ? "Send runs the command on the server, exactly as if you typed it in chat -- no keystrokes, no window stealing, about 0.05 s. The reply lands in the in-game chat. If it cannot reach the server you fall back to copy mode: click Copy, then Ctrl+V in game."
-    : "点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。连不上就退回复制模式，点「复制」再回游戏 Ctrl+V。");
+    ? "Two backends, detected automatically: the gm-web-plus mod (:6111) runs the command on the server, no keystrokes, no stolen focus; start-bridge.cmd (:17777) types it into the game window. If neither answers you fall back to copy mode: click Copy, then Ctrl+V in game."
+    : "两种后端自动识别：gm-web-plus mod（:6111）由服务器直接执行，不模拟键盘、不抢窗口焦点；start-bridge.cmd（:17777）模拟键盘把指令粘进游戏。都连不上就退回复制模式，点「复制」再回游戏 Ctrl+V。");
   $("#ntT").innerHTML = en
-    ? 'Send runs the command on the server, exactly as if you typed it in chat -- no keystrokes, no window stealing, about 0.05 s. The reply lands in the in-game chat. If it cannot reach the server you fall back to copy mode: click Copy, then <code>Ctrl+V</code> in game.'
-    : '点「发送」直接由服务器执行，等价于你在聊天框里敲这条指令 —— 不模拟键盘、不抢窗口焦点，约 0.05 秒完成，结果看游戏内聊天。连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。';
+    ? 'Two backends, detected automatically: <b>gm-web-plus</b> (:6111) runs the command on the server, no keystrokes, no stolen focus; <b>start-bridge.cmd</b> (:17777) types it into the game window. If neither answers you fall back to copy mode: click Copy, then <code>Ctrl+V</code> in game.'
+    : '两种后端自动识别：<b>gm-web-plus</b> mod（:6111）由服务器直接执行，不模拟键盘、不抢窗口焦点；<b>start-bridge.cmd</b>（:17777）模拟键盘把指令粘进游戏。都连不上就退回复制模式，点「复制」再回游戏 <code>Ctrl+V</code>。';
   set("mLabel", en ? "Type a command" : "手写任意指令");
   $("#manual").placeholder = en ? "/timeless 3 or /voices 7 or /quest_flag a1q1-KilledHillock"
                                : "/timeless 3 或 /voices 7 或 /quest_flag a1q1-KilledHillock";
@@ -1354,10 +1354,15 @@ function applyUI(){
 }
 
 /* ---------- the mod on 127.0.0.1:6111 ---------- */
-const BRIDGE = (location.protocol === "http:" || location.protocol === "https:")
-  ? ""                                 // served by the mod itself: same origin, relative paths
-  : "http://127.0.0.1:6111";           // opened from disk: talk to the mod directly          // 直接双击打开 html：指向本机桥
+/* Two ways to run a command, and the page finds whichever is up:
+   - the gm-web-plus mod serves this very page on :6111, and runs commands in the server;
+   - send-bridge.ps1 serves it too, on :17777, and types the command into the game window.
+   Served over http, the page uses its own origin. Opened from disk (file://), it asks each port in turn. */
+const BRIDGE_SAME_ORIGIN = (location.protocol === "http:" || location.protocol === "https:");
+const BRIDGE_PORTS = [6111, 17777];
+let BRIDGE = BRIDGE_SAME_ORIGIN ? "" : "http://127.0.0.1:" + BRIDGE_PORTS[0];
 let bridgeOk = false;
+let bridgeKind = null;          // "mod" (runs on the server) or "bridge" (types into the window)
 let bridgeErr = false;
 let bridgeGame = null;
 let bridgeFuse = null;
@@ -1385,17 +1390,20 @@ function refreshBridgeUI(){
   const en = isEn();
   if (bridgeOk){
     const ft = fuseText();
+    const label = bridgeKind === "mod"
+      ? (en ? "Mod: connected" : "mod：已连接")
+      : (en ? "Bridge: connected" : "发送桥：已连接");
     setChip(bridgeGame
-      ? (en ? "Bridge: connected · " + bridgeGame : "发送桥：已连接 · " + bridgeGame)
-      : (en ? "Bridge: connected (game not running)" : "发送桥：已连接（游戏没开）"), "on");
+      ? label + " · " + bridgeGame
+      : label + (en ? " (game not running)" : "（游戏没开）"), "on");
     if (ft) setHint('&nbsp;<span style="color:var(--dim)">' + ft + '</span>');
     else setHint("");
   } else if (bridgeErr){
     setChip(en ? "Bridge: offline" : "发送桥：未连接", "off");
     setHint(location.protocol === "file:"
       ? (en
-          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs the <b>gm-web-plus</b> mod; open http://127.0.0.1:6111</span>'
-          : '　<span style="color:var(--gold)">想一键发送：装上 <b>gm-web-plus</b> mod，再打开 http://127.0.0.1:6111</span>')
+          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs a backend: the <b>gm-web-plus</b> mod (http://127.0.0.1:6111), or <b>start-bridge.cmd</b> (http://127.0.0.1:17777)</span>'
+          : '　<span style="color:var(--gold)">想一键发送，两种都行：装 <b>gm-web-plus</b> mod（http://127.0.0.1:6111），或双击 <b>start-bridge.cmd</b>（http://127.0.0.1:17777）</span>')
       : (en
           ? '&nbsp;<span style="color:var(--red)">The bridge is not responding; check whether its console window is still open.</span>'
           : '　<span style="color:var(--red)">发送桥没响应，看看启动它的黑窗口还在不在。</span>'));
@@ -1404,13 +1412,38 @@ function refreshBridgeUI(){
   }
 }
 
-async function pingBridge(){
+/* Ask one port for /ping. Returns the parsed body when it answers as a bridge or a mod, else null. */
+async function probePort(base){
   try {
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 1500);
-    const res = await fetch(BRIDGE + "/ping", { signal: ctl.signal, cache: "no-store" });
+    const res = await fetch(base + "/ping", { signal: ctl.signal, cache: "no-store" });
     clearTimeout(timer);
+    if (!res.ok) return null;
     const info = await res.json();
+    return info && info.ok ? info : null;
+  } catch (e) { return null; }
+}
+
+/* Served over http we only talk to our own origin. Opened from disk, try each port: the mod first (it needs
+   nothing but LocalExile running), then the bridge (which needs its window open). */
+async function findBackend(){
+  if (BRIDGE_SAME_ORIGIN){ const info = await probePort(""); return info ? { base: "", info } : null; }
+  for (const port of BRIDGE_PORTS){
+    const base = "http://127.0.0.1:" + port;
+    const info = await probePort(base);
+    if (info) return { base, info };
+  }
+  return null;
+}
+
+async function pingBridge(){
+  try {
+    const found = await findBackend();
+    if (!found){ bridgeOk = false; bridgeErr = true; bridgeFuse = null; refreshBridgeUI(); return; }
+    BRIDGE = found.base;
+    const info = found.info;
+    bridgeKind = info.mod ? "mod" : "bridge";
     bridgeOk = !!info.ok;
     if (!bridgeOk) throw new Error("offline");
     bridgeErr = false;
@@ -1431,8 +1464,8 @@ async function pingBridge(){
 async function sendCmd(cmd){
   if (!cmd) return false;
   if (!bridgeOk){
-    toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?"
-                 : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true);
+    toast(isEn() ? "Not connected: start the gm-web-plus mod, or send-bridge.cmd, then try again."
+                 : "连不上：先装 gm-web-plus mod，或者双击 start-bridge.cmd，再试。", true);
     return false;
   }
   try {
@@ -1462,8 +1495,8 @@ async function sendCmd(cmd){
 /* the Snapshot saves button: no command is sent, the server just snapshots the saves */
 async function fuseNow(){
   if (!bridgeOk){
-    toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?"
-                 : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true);
+    toast(isEn() ? "Not connected: start the gm-web-plus mod, or send-bridge.cmd, then try again."
+                 : "连不上：先装 gm-web-plus mod，或者双击 start-bridge.cmd，再试。", true);
     return false;
   }
   try {
@@ -1806,7 +1839,7 @@ $("#manualcopy").onclick = async () => {
 $("#manual").addEventListener("keydown", e => { if (e.key === "Enter") $("#manualsend").click(); });
 $("#sendnext").onclick = async () => {
   if (!queue.length){ toast(isEn() ? "The queue is empty" : "队列是空的", true); return; }
-  if (!bridgeOk){ toast(isEn() ? "Not connected: the gm-web-plus mod is not running -- is LocalExile up?" : "连不上：gm-web-plus mod 没在跑，LocalExile 起来了吗？", true); return; }
+  if (!bridgeOk){ toast(isEn() ? "Not connected: start the gm-web-plus mod, or send-bridge.cmd, then try again." : "连不上：先装 gm-web-plus mod，或者双击 start-bridge.cmd，再试。", true); return; }
   const ok = await sendCmd(queue[0]);
   if (!ok) return;
   queue.shift(); saveQ(); renderQ();

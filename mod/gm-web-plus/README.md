@@ -36,7 +36,13 @@ D:\LocalExile\Mods\Binaries\gm-web-plus\
   GmWebPlusMod.cs
   panel.html          ← the page it serves
   lx-backup.py        ← the fuse, called through the shipped Python
+  settings.json       ← port, fuse on/off, reuse window, how many to keep
 ```
+
+The panel also works without this mod: the same `panel.html` is in the
+[local-gm-web](https://github.com/jienile297-lang/local-gm-web) repo, where `send-bridge.ps1` serves it on `:17777`
+and types commands into the game window instead. The page probes `:6111` then `:17777`, so either backend works and
+installing both does not confuse it.
 
 Restart LocalExile, or wait for the hot reload (~0.4 s) if it is already running. The log says:
 
