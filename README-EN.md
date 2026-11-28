@@ -45,7 +45,7 @@ local-gm-web\
 ## 2. Before you start
 
 1. LocalExile is installed and you can get in game. This guide assumes `D:\LocalExile`.
-2. The **`gm-commands`** mod is loaded — it provides 144 of the panel's cards. The `/we` and `/sv` cards need `mod\we\` as well (optional).
+2. The **`gm-commands`** mod is loaded — it provides 144 of the panel's cards. The `/we` and `/sv` cards need `mod\we\` as well (optional); those two roll max by default and take a value per affix once you untick max roll.
    Check: type `/commands` in chat; if a list appears, it's there.
 3. Windows PowerShell 5.1 (the built-in one is fine).
 4. Python 3 — **you do not need to install it.** LocalExile ships one at

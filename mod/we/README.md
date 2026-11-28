@@ -12,9 +12,9 @@ name, the three implicits, then the aura mods you asked for at the top of their 
 
 | command | does |
 |---|---|
-| `/we <mod> <mod> [mod]` | a Watcher's Eye with 2–3 aura mods. Item level 86, max rolled, unique icon and name. The three implicits are always +(4-6)% maximum energy shield, +(4-6)% maximum life and +(4-6)% maximum mana. |
+| `/we <mod>[=v] <mod>[=v] [mod[=v]]` | a Watcher's Eye with 2–3 aura mods. Item level 86, unique icon and name. Every affix rolls to the top of its range; add `=12` to one to pick the value (a mod with several stats takes `=60,90`). The three implicits are always +(4-6)% maximum energy shield, +(4-6)% maximum life and +(4-6)% maximum mana. |
 | `/we list` | the 87 aura mod ids it accepts |
-| `/sv <aura>` | a Sublime Vision for that aura (`/sv Zealotry` becomes `SublimeVisionZealotry`). Item level 84, max rolled. |
+| `/sv <aura>[=v]` | a Sublime Vision for that aura (`/sv Zealotry` becomes `SublimeVisionZealotry`). Item level 84. Max rolled unless you give the increased effect: `/sv Zealotry=32`. |
 | `/sv list` | the 17 auras it accepts |
 
 The item always lands in the first free 12×5 cell of your inventory, and the chat line that
@@ -24,7 +24,10 @@ Typical use:
 
 ```
 /we GraceIncreasedMovementSpeed HatredColdPenetration ZealotryCastSpeed
+/we GraceIncreasedMovementSpeed=12 HatredColdPenetration=25
+/we HatredAddedColdDamage=60,90 ZealotryCastSpeed
 /sv Zealotry
+/sv Zealotry=32
 ```
 
 Answers look like this (real log lines):

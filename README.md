@@ -84,7 +84,7 @@ D:\LocalExile\Mods\Binaries\gm-web-plus\
 |---|---|
 | `LocalExile-panel.html` | **主面板**。144 条 Gateway 指令 + `/we` `/sv`，中英双语，右上角切换，首次打开跟浏览器语言走。自动识别两种后端。 |
 | `mod/gm-web-plus/` | **A 方案的全部内容**，原样拷进 `Mods\Binaries\` 即可。 |
-| `mod/we/` | `/we` 和 `/sv` 两张卡用的 mod：按词缀生成守望之眼 / 崇高愿景。 |
+| `mod/we/` | `/we` 和 `/sv` 两张卡用的 mod：按词缀生成守望之眼 / 崇高愿景。默认满 roll，去掉勾可以逐条填数值。 |
 | `start-bridge.cmd` / `start-bridge-en.cmd` | **B 方案的启动器**，中/英文面板。 |
 | `send-bridge.ps1` | B 方案的本体，由上面两个 `.cmd` 调用。 |
 | `tools/lx-backup.py` | 存档快照：给 `characters.db` + `auth.db` 拍一致性副本，也能还原。两种方案的保险丝都调它。 |
