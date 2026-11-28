@@ -22,6 +22,7 @@
 | `start-bridge.cmd` | **发送桥启动器（中文面板）**。双击，面板以中文打开。 |
 | `start-bridge-en.cmd` | **发送桥启动器（英文面板）**。双击，面板以英文打开。 |
 | `send-bridge.ps1` | 桥的本体，由上面两个 `.cmd` 调用。在 `127.0.0.1:17777` 上提供一个小服务，负责「把指令粘进游戏」：找到游戏窗口、写剪贴板、发 `Enter`/`Ctrl+V`/`Enter`。不读内存、不碰协议。 |
+| `tools/lx-backup.py` | 存档快照：给 `characters.db` + `auth.db` 拍一致性副本，也能还原。桥的保险丝就是调它。 |
 | `tools/lx-settings.py` | 改 `world.db` 里的世界参数（经验、掉落、怪物密度…共 142 个键），改前自动备份。 |
 | `GUIDE.md` | 完整中文手册，含故障对照表。 |
 | `README-EN.md` | 英文快速上手。 |
@@ -57,6 +58,28 @@
 | 卡片内容 | 按服务器能力发现生成 | 按本机 `commands` 导出逐条手写，带参数说明与默认值 |
 
 两者可以共存，互不冲突（端口 6111 与 17777 不重叠）。
+
+## 保险丝：发指令前先备份存档
+
+GM 指令会直接改存档 —— 一条 `/set_level 100` 或者打错的 `/reset_passives` 没有撤销键。所以桥默认带一个保险丝：
+
+- **第一次点「发送」时**，先给 `characters.db` 和 `auth.db` 拍一张快照，再执行指令。
+- 之后 **10 分钟内**再发指令都复用这张快照，连发 20 条也只写一份文件。
+- 快照落在 `D:\LocalExile\data\gm-backups\<时间戳>\`，每份约 1.7 MB，**默认保留最近 12 份**。
+- 面板顶部会显示当前快照的时间；手写栏右边多了一个 **「备份存档」** 按钮，不发送任何指令，只拍快照。
+
+为什么要用 `backup()` API 而不是复制文件：`characters.db` 跑在 WAL 模式，服务器开着时数据先写进 `characters.db-wal`（本机实测有 4.7 MB 没落盘），直接 `Copy-Item` 会复制到一个**缺数据的旧版本**。
+
+还原（服务器必须先停，否则 Gateway 退出时会把旧数据写回去覆盖）：
+
+```
+python tools\lx-backup.py --db D:\LocalExile\data --list
+python tools\lx-backup.py --db D:\LocalExile\data --restore 20261128-121403
+```
+
+还原时会把现有文件挪到 `gm-backups\pre-restore-<时间戳>\`，并删掉 `-wal` / `-shm`，否则残留的 WAL 会在下次打开时盖掉还原的数据。服务器还在跑时 `--restore` 会直接拒绝（退出码 3）。
+
+关掉保险丝：`send-bridge.ps1 -NoFuse`。每次发送都重新拍一张：`-FuseStrict`。改保留份数：`-FuseKeep 30`。快照拍不出来时仍然照常发送（只是面板会标红），加 `-FuseStrict` 则改为拒发。
 
 ## 安全边界
 

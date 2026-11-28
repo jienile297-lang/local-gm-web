@@ -4,6 +4,12 @@ param(
   [int]$Delay = 120,
   [string]$Page = "",
   [ValidateSet("", "zh", "en")][string]$Lang = "",
+  [string]$GameFolder = "",
+  [string]$BackupFolder = "",
+  [int]$FuseMinutes = 10,
+  [int]$FuseKeep = 12,
+  [switch]$NoFuse,
+  [switch]$FuseStrict,
   [switch]$NoOpen
 )
 
@@ -47,6 +53,121 @@ function Get-Game {
   return $null
 }
 
+# ---------------------------------------------------------------- fuse ----
+# Before the first command goes in, take one snapshot of the save databases.
+# Everything after that reuses it for $FuseMinutes so a queue of twenty
+# commands does not write twenty copies. -FuseStrict makes every send take a
+# fresh one. The snapshot is done by tools\lx-backup.py through SQLite's online
+# backup API, because characters.db runs in WAL mode and a file copy would miss
+# whatever is still in characters.db-wal.
+
+function Find-Python {
+  foreach ($n in @("python.exe", "python3.exe")) {
+    $c = Get-Command $n -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+  }
+  foreach ($p in @(
+      (Join-Path $env:LOCALAPPDATA "Programs\Python\Python312\python.exe"),
+      (Join-Path $env:LOCALAPPDATA "Programs\Python\Python311\python.exe"),
+      "C:\Python312\python.exe",
+      "C:\Python311\python.exe")) {
+    if (Test-Path $p) { return $p }
+  }
+  return $null
+}
+
+function Find-DataFolder {
+  if ($GameFolder) {
+    if (Test-Path (Join-Path $GameFolder "data\characters.db")) { return (Join-Path $GameFolder "data") }
+    if (Test-Path (Join-Path $GameFolder "characters.db"))       { return $GameFolder }
+    return $null
+  }
+  # the Gateway runs from <game>\app, so its own path names the install
+  foreach ($p in [System.Diagnostics.Process]::GetProcesses()) {
+    try {
+      if ($p.ProcessName -notmatch '^GameServer\.Gateway$') { continue }
+      if (-not $p.Path) { continue }
+      $root = Split-Path (Split-Path $p.Path -Parent) -Parent
+      if (Test-Path (Join-Path $root "data\characters.db")) { return (Join-Path $root "data") }
+    } catch { }
+  }
+  return $null
+}
+
+function Get-FuseInfo {
+  # the snapshot the panel should display, or null when the fuse is off
+  if (-not $script:FuseAt) { return $null }
+  $where = $script:FusePath
+  if (-not $where -and $script:FuseData) { $where = Join-Path $script:FuseData "gm-backups" }
+  return [pscustomobject]@{
+    stamp  = $script:FuseStamp
+    age    = [math]::Round(((Get-Date) - $script:FuseAt).TotalMinutes, 1)
+    bytes  = $script:FuseBytes
+    window = $FuseMinutes
+    on     = (-not $NoFuse)
+    strict = [bool]$FuseStrict
+    where  = $where
+  }
+}
+
+# Reuse the snapshot taken less than $FuseMinutes ago, or take a new one.
+# Returns the snapshot info, or $null when the fuse is disabled or unusable.
+function Use-Fuse([string]$label) {
+  if ($NoFuse) { return $null }
+
+  if (-not $FuseStrict -and $script:FuseAt) {
+    if (((Get-Date) - $script:FuseAt).TotalMinutes -lt $FuseMinutes) {
+      return [pscustomobject]@{ stamp = $script:FuseStamp; bytes = $script:FuseBytes
+                                reused = $true; fresh = $false; seconds = 0 }
+    }
+  }
+
+  return (New-Fuse $label)
+}
+
+function New-Fuse([string]$label) {
+  if ($NoFuse) { return $null }
+
+  if (-not $script:FuseData) { $script:FuseData = Find-DataFolder }
+  if (-not $script:FuseData) {
+    Write-Log "fuse: cannot find the game's data folder (pass -GameFolder <dir>)"
+    return $null
+  }
+  if (-not $script:FusePy) { $script:FusePy = Find-Python }
+  if (-not $script:FusePy) {
+    Write-Log "fuse: python not found, so no snapshot was taken (install Python 3, or run with -NoFuse)"
+    return $null
+  }
+
+  $helper = Join-Path $Root "tools\lx-backup.py"
+  if (-not (Test-Path $helper)) {
+    $alt = Join-Path (Split-Path $Root -Parent) "tools\lx-backup.py"
+    if (Test-Path $alt) { $helper = $alt }
+    else { Write-Log "fuse: tools\lx-backup.py is missing"; return $null }
+  }
+
+  $started = (Get-Date)
+  $argv = @($helper, "--db", $script:FuseData, "--keep", $FuseKeep, "--label", $label)
+  if ($script:FuseOut) { $argv += @("--out", $script:FuseOut) }
+  $raw = & $script:FusePy @argv 2>&1
+  $seconds = [math]::Round(((Get-Date) - $started).TotalSeconds, 2)
+  $line = ($raw | Where-Object { $_ -match '^\s*\{' } | Select-Object -Last 1)
+  if (-not $line) {
+    Write-Log ("fuse: snapshot failed: " + (($raw -join ' ') -replace '\s+', ' '))
+    return $null
+  }
+  try { $info = $line | ConvertFrom-Json } catch { Write-Log "fuse: could not read the snapshot output"; return $null }
+  if (-not $info.ok) { Write-Log "fuse: the snapshot copied no files"; return $null }
+
+  $script:FuseAt    = Get-Date
+  $script:FuseStamp = $info.stamp
+  $script:FuseBytes = $info.bytes
+  $script:FusePath  = $info.dir
+  Write-Log ("fuse: snapshot " + $info.stamp + "  " + [math]::Round($info.bytes / 1MB, 2) + " MB in " + $seconds + "s, " + $info.kept + " kept")
+  return [pscustomobject]@{ stamp = $info.stamp; bytes = $info.bytes; dir = $info.dir
+                            reused = $false; fresh = $true; seconds = $seconds }
+}
+
 function Set-Foreground([IntPtr]$h) {
   if ([LX.Win32]::IsIconic($h)) { [LX.Win32]::ShowWindow($h, 9) | Out-Null }
   if ([LX.Win32]::GetForegroundWindow() -eq $h) { return $true }
@@ -77,6 +198,18 @@ function Send-Chat([string]$cmd) {
   $game = Get-Game
   if (-not $game) { throw "game not running (no Path of Exile window)" }
 
+  # the fuse: snapshot the saves before the first command touches them
+  $fuse = Use-Fuse $cmd
+  if ($NoFuse) {
+    $fuseState = "off"
+  } elseif ($fuse) {
+    $fuseState = $(if ($fuse.fresh) { "fresh" } else { "reused" })
+  } elseif ($FuseStrict) {
+    throw "the save snapshot could not be taken, and -FuseStrict is on, so nothing was sent"
+  } else {
+    $fuseState = "failed"
+  }
+
   try { Set-Clipboard -Value $cmd -ErrorAction Stop }
   catch { [System.Windows.Forms.Clipboard]::SetText($cmd) }
 
@@ -91,7 +224,12 @@ function Send-Chat([string]$cmd) {
   [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
 
   Write-Log ("sent: " + $cmd)
-  return ("Path of Exile (pid " + $game.Id + ")")
+  return [pscustomobject]@{
+    game    = "Path of Exile (pid " + $game.Id + ")"
+    fuse    = $fuseState
+    stamp   = $(if ($fuse) { $fuse.stamp } else { $null })
+    seconds = $(if ($fuse) { $fuse.seconds } else { 0 })
+  }
 }
 
 function Send-Response($stream, [int]$code, [string]$ctype, [byte[]]$body) {
@@ -129,6 +267,18 @@ function Send-Redirect($stream, [string]$location) {
   $stream.Flush()
 }
 
+# where snapshots are written; empty means <game>\data\gm-backups, which
+# lx-backup.py fills in itself
+$script:FuseOut    = $BackupFolder
+$script:FuseAt     = $null
+$script:FuseStamp  = $null
+$script:FuseBytes  = 0
+$script:FusePath   = $null
+$script:FuseData   = $null
+$script:FusePy     = $null
+if ($FuseKeep -lt 1) { $FuseKeep = 1 }
+if ($FuseMinutes -lt 0) { $FuseMinutes = 0 }
+
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 try { $listener.Start() }
 catch {
@@ -160,6 +310,19 @@ Write-Host ("    panel   http://127.0.0.1:" + $Port + "/")
 Write-Host ("    listen  127.0.0.1:" + $Port + "  (loopback only)")
 if ($Page -and (Test-Path $pagePath)) { Write-Host ("    page    " + $pagePath) }
 else { Write-Host "    page    none found; only /ping and /send" -ForegroundColor Yellow }
+
+if ($NoFuse) {
+  Write-Host "    fuse    off  (no save snapshot before sending)" -ForegroundColor Yellow
+} else {
+  $dataDir = Find-DataFolder
+  if ($dataDir) {
+    Write-Host ("    fuse    " + $dataDir)
+    Write-Host ("            keep " + $FuseKeep + " snapshots, reuse one for " + $FuseMinutes + " min" + $(if ($FuseStrict) { " (strict: a new one every send)" } else { "" }))
+  } else {
+    Write-Host "    fuse    game folder not found yet; it is looked up again on the first send" -ForegroundColor Yellow
+  }
+}
+
 Write-Host ""
 Write-Host "  The character must already be in game: the Gateway runs these commands."
 Write-Host "  Close this window or press Ctrl+C to stop."
@@ -200,7 +363,22 @@ try {
         $g = Get-Game
         $gname = $null
         if ($g) { $gname = "Path of Exile (pid " + $g.Id + ")" }
-        Send-Json $stream ([ordered]@{ ok = $true; port = $Port; game = $gname; version = 1 })
+        $f = Get-FuseInfo
+        Send-Json $stream ([ordered]@{
+          ok      = $true
+          port    = $Port
+          game    = $gname
+          version = 2
+          fuse    = $(if ($NoFuse) { $null } else { [ordered]@{
+                       on     = $true
+                       strict = $f.strict
+                       stamp  = $f.stamp
+                       age    = $f.age
+                       window = $f.window
+                       bytes  = $f.bytes
+                       where  = $f.where
+                     } })
+        })
       }
       elseif ($path -eq "/send") {
         $cmd = ""
@@ -210,10 +388,22 @@ try {
           }
         }
         try {
-          $where = Send-Chat $cmd
-          Send-Json $stream ([ordered]@{ ok = $true; cmd = $cmd; game = $where })
+          $r = Send-Chat $cmd
+          Send-Json $stream ([ordered]@{ ok = $true; cmd = $cmd; game = $r.game
+                                         fuse = $r.fuse; stamp = $r.stamp; seconds = $r.seconds })
         } catch {
           Send-Json $stream ([ordered]@{ ok = $false; cmd = $cmd; error = $_.Exception.Message })
+        }
+      }
+      elseif ($path -eq "/fuse") {
+        # manual snapshot from the panel, or a status read
+        try {
+          $r = New-Fuse "manual"
+          if (-not $r) { throw "the snapshot could not be taken (see the bridge console)" }
+          Send-Json $stream ([ordered]@{ ok = $true; stamp = $r.stamp; bytes = $r.bytes
+                                         seconds = $r.seconds; dir = $r.dir })
+        } catch {
+          Send-Json $stream ([ordered]@{ ok = $false; error = $_.Exception.Message })
         }
       }
       elseif ($path -eq "/" -or $path -eq "/index.html") {

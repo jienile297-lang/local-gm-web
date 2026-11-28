@@ -1,4 +1,4 @@
-﻿# LocalExile GM 工具箱 · 使用教程
+# LocalExile GM 工具箱 · 使用教程
 
 一个不碰服务端代码的外挂式 GM 面板：网页上点「发送」，指令自动打进游戏聊天框。
 
@@ -18,6 +18,7 @@ local-gm-web\
 ├─ start-bridge-en.cmd       ← 同上，打开就是英文面板
 ├─ send-bridge.ps1           ← 桥的本体（两个 .cmd 都调用它，不用手动跑）
 └─ tools\
+   ├─ lx-backup.py           ← 存档快照 / 还原（保险丝就是调它）
    └─ lx-settings.py         ← 改 world.db 里的世界参数（经验、掉落、怪物…）
 ```
 
@@ -52,6 +53,8 @@ LocalExile send bridge is up
   panel   http://127.0.0.1:17777/
   listen  127.0.0.1:17777  (loopback only)
   page    ...\LocalExile-panel.html
+  fuse    D:\LocalExile\data
+          keep 12 snapshots, reuse one for 10 min
     lang    zh  (the page opens in this language)
 ```
 
@@ -139,7 +142,54 @@ LocalExile send bridge is up
 
 ---
 
-## 五、`tools\lx-settings.py`：改世界参数
+## 五、保险丝：发指令前先备份存档
+
+GM 指令直接改存档，而且**没有撤销键**。一条打错的 `/reset_passives`、或者手滑的 `/set_level 100`，就是永久生效。所以桥默认带保险丝：
+
+- **第一次点「发送」时**，先把 `characters.db` 和 `auth.db` 各拍一张快照，再执行指令。
+- 之后 **10 分钟内**再发指令都复用这张快照，连发 20 条也只写一份文件。
+- 快照存放位置：`D:\LocalExile\data\gm-backups\<时间戳>\`，每份约 1.7 MB，**只保留最近 12 份**，更早的自动删。
+- 面板顶部状态灯旁边会显示当前快照的时间；手写栏右边多了一个 **「备份存档」** 按钮，点了只拍快照、不发送任何指令。
+
+### 为什么不是直接复制文件
+
+`characters.db` 是 WAL 模式。服务器开着的时候，最近的写入先写进 `characters.db-wal`，本机实测有 **4.7 MB 还没落盘**。直接 `Copy-Item` 出来的是一个**看起来正常、实际少数据**的旧版本——你正好丢的可能是刚才那几条指令的结果。
+
+所以 `tools/lx-backup.py` 走 SQLite 的 `backup()` API，它会同等地把 WAL 里的内容也算进去。实测避开 WAL 后读到的 items 行数与线上完全一致（2534 行）。
+
+### 还原
+
+**必须先停服务器**（关 Waypoint / `LocalExile.exe`）。服务器还开着时还原，Gateway 退出时会把它的内存数据写回去，你的还原就白做了。
+
+```powershell
+cd D:\路径\local-gm-web\tools
+python lx-backup.py --db D:\LocalExile\data --list                 # 看有哪些快照
+python lx-backup.py --db D:\LocalExile\data --restore 20261128-121403   # 还原到这一张
+```
+
+还原时脚本会：
+
+1. 检查服务器是否还在跑，在跑就拒绝（退出码 3）。
+2. 把现有文件挪到 `gm-backups\pre-restore-<时间戳>\`，不会直接毁掉。
+3. 删掉 `characters.db-wal` 和 `characters.db-shm`（这一步很关键，残留的 WAL 会在下次打开时盖掉刚还原的数据）。
+4. 再把快照写回去。
+
+### 开关
+
+| 想要 | 怎么做 |
+|---|---|
+| 关掉保险丝 | `send-bridge.ps1 -NoFuse` |
+| 每次发送都重新备份 | `send-bridge.ps1 -FuseStrict` |
+| 备份失败就拒发（默认是照发） | `send-bridge.ps1 -FuseStrict` |
+| 保留更多份 | `send-bridge.ps1 -FuseKeep 30` |
+| 复用窗口改短（默认 10 分钟） | `send-bridge.ps1 -FuseMinutes 1` |
+| 装在别的盘 | `send-bridge.ps1 -GameFolder E:\LocalExile` |
+
+> 正常情况下桥会根据正在运行的 `GameServer.Gateway.exe` 的路径**自动找到安装目录**，一般不用管 `-GameFolder`。找不到时启动横幅会提示，第一次发送前会再找一次。
+
+---
+
+## 六、`tools\lx-settings.py`：改世界参数
 
 面板改的是**角色**，这个脚本改的是**世界**——经验倍率、掉落倍率、怪物密度、插槽上限、金币倍率等，一共 142 个键。
 
@@ -193,7 +243,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 六、出问题怎么办
+## 七、出问题怎么办
 
 | 现象 | 原因 / 解决 |
 |---|---|
@@ -204,6 +254,10 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 | 指令发出去了，聊天里回 `Unknown command` | 那个 mod 没加载。先 `/commands` 看看有没有这条 |
 | `lx-settings.py` 报 `cannot write` | 服务还在跑。退出游戏、等服务停掉再改 |
 | 切了英文又变回中文 | 语言记在浏览器里，换个浏览器/清了缓存就回到默认中文；点一次按钮重新选即可，或用 `?lang=en` 锁住 |
+| 面板提示「保险丝」但没生成快照 | 桥的 Python 找不到，或找不到游戏目录。看黑窗口里的 `fuse:` 那行；可加 `-GameFolder D:\LocalExile` |
+| 还原时脚本说 `the servers are still running` | 这是故意的。先关 Waypoint / `LocalExile.exe`，等 6112 端口消失再还原 |
+| 还原后进游戏还是旧数据 | 大概率是没删 `-wal`。手动把 `characters.db-wal`、`characters.db-shm` 删掉再启动 |
+| 快照占空间太多 | `-FuseKeep 5` 少留几份；一份约 1.7 MB，默认 12 份约 20 MB |
 
 日志位置：
 - 服务端：`D:\LocalExile\logs\live-gateway.log`
@@ -212,7 +266,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 七、安全边界
+## 八、安全边界
 
 - 桥**只监听 127.0.0.1**，外网连不进来。
 - 桥只做三件事：找游戏窗口、写剪贴板、发 `Enter` / `Ctrl+V` / `Enter`。
@@ -220,10 +274,12 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 - 面板是纯 HTML 单文件，没有外链、没有统计、不联网（除了访问本机 17777）。
   你可以直接右键看源码。
 - `lx-settings.py` 改的是本机 `world.db`，改前自动备份。
+- `lx-backup.py` 只读 `characters.db` / `auth.db`（SQLite 只读连接）来拍快照；
+  只有你显式跑 `--restore` 时才会写，而且写之前先把现有文件挪到 `pre-restore-*`。
 
 ---
 
-## 八、一分钟速查
+## 九、一分钟速查
 
 ```
 1. Waypoint → Play → 进游戏站城里

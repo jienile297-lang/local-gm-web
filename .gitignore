@@ -9,6 +9,10 @@ backups/
 data/
 Client/
 
+# python bytecode
+__pycache__/
+*.pyc
+
 # scratch
 _*.py
 _*.js

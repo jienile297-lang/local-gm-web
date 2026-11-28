@@ -17,6 +17,7 @@ local-gm-web\
 ├─ LocalExile-panel.html     ← the panel, 144 commands, Chinese/English
 ├─ start-bridge-en.cmd       ← double-click this. Opens the panel in English
 ├─ send-bridge.ps1           ← the bridge itself (called by the .cmd files)
+├─ tools\lx-backup.py        ← snapshot / restore the save databases
 ├─ tools\lx-settings.py      ← edit world settings (XP, drops, monster density…)
 ```
 
@@ -46,6 +47,8 @@ LocalExile send bridge is up
   panel   http://127.0.0.1:17777/
   listen  127.0.0.1:17777  (loopback only)
   page    ...\LocalExile-panel.html
+  fuse    D:\LocalExile\data
+          keep 12 snapshots, reuse one for 10 min
     lang    en  (the page opens in this language)
 ```
 
@@ -112,7 +115,41 @@ and keywords.
 
 ---
 
-## 5. `tools\lx-settings.py`: world settings
+## 5. The fuse: a save snapshot before anything is sent
+
+GM commands write straight to your saves. One mistyped `/reset_passives` or a
+`/set_level 100` you did not mean has no undo. So the bridge keeps a snapshot:
+
+- **The first Send** snapshots `characters.db` and `auth.db` *before* the command runs.
+- Every send for the **next 10 minutes** reuses that snapshot, so a queue of twenty
+  commands still writes one folder.
+- Snapshots land in `D:\LocalExile\data\gm-backups\<timestamp>\`, about 1.7 MB each,
+  and the newest **12** are kept.
+- The panel shows the current snapshot time next to the bridge light, and the
+  **Snapshot saves** button in the command bar takes one without sending anything.
+
+Why a `backup()` API instead of a file copy: `characters.db` runs in WAL mode, so while
+the server is up the recent writes sit in `characters.db-wal` (4.7 MB on this machine,
+measured). A plain copy would give you a slightly **stale** database that looks fine.
+
+Restoring — **the servers must be stopped first**, or the Gateway writes its old copy
+back over yours on exit:
+
+```powershell
+python tools\lx-backup.py --db D:\LocalExile\data --list
+python tools\lx-backup.py --db D:\LocalExile\data --restore 20261128-121403
+```
+
+The restore moves the current files to `gm-backups\pre-restore-<stamp>\` and removes
+`-wal` / `-shm`, otherwise the leftover WAL would replay over the restored data. While
+the servers are up, `--restore` refuses (exit code 3).
+
+Switches: `-NoFuse` turns it off, `-FuseStrict` takes a fresh snapshot on *every* send
+(and refuses to send when one cannot be taken), `-FuseKeep 30` keeps more.
+
+---
+
+## 6. `tools\lx-settings.py`: world settings
 
 The panel edits your **character**; this edits the **world** — XP rate, drop rates,
 monster density, socket caps, gold rate, 142 keys in total.
@@ -136,7 +173,7 @@ The script looks for `..\data\world.db` relative to itself. Override with
 
 ---
 
-## 6. Troubleshooting
+## 7. Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -153,7 +190,7 @@ bridge — the black window's text.
 
 ---
 
-## 7. Safety
+## 8. Safety
 
 - The bridge **listens on 127.0.0.1 only**; nothing outside this machine can reach it.
 - It does exactly three things: find the game window, write the clipboard, send

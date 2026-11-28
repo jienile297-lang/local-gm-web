@@ -150,6 +150,7 @@
     <input id="manual" type="text" spellcheck="false" placeholder="/timeless 3 或 /voices 7 或 /quest_flag a1q1-KilledHillock">
     <button class="primary" id="manualsend">发送</button>
     <button id="manualcopy">复制</button>
+    <button id="fusenow" title="只拍快照，不发送任何指令">备份存档</button>
   </div>
   <div id="groups"></div>
 </main>
@@ -1332,6 +1333,12 @@ function applyUI(){
                                : "/timeless 3 或 /voices 7 或 /quest_flag a1q1-KilledHillock";
   set("manualsend", en ? "Send" : "发送");
   set("manualcopy", en ? "Copy" : "复制");
+  const fb = $("#fusenow");
+  if (fb){
+    fb.textContent = en ? "Snapshot saves" : "备份存档";
+    fb.title = en ? "Snapshot the save databases now; no command is sent"
+                  : "现在给存档拍一张快照，不发送任何指令";
+  }
   set("qTitle", en ? "Send queue" : "待发送队列");
   set("closeq", en ? "Close" : "关闭");
   set("qHint", en
@@ -1353,7 +1360,23 @@ const BRIDGE = (location.protocol === "http:" || location.protocol === "https:")
 let bridgeOk = false;
 let bridgeErr = false;
 let bridgeGame = null;
+let bridgeFuse = null;
 const cardRefs = [];
+
+/* 保险丝状态：桥在每条指令发送前给存档拍一张快照 */
+function fuseText(){
+  const en = isEn();
+  const f = bridgeFuse;
+  if (!f || !f.on) return null;
+  if (!f.stamp){
+    return en ? "Fuse: ready · a save snapshot is taken before the first command"
+              : "保险丝：就绪 · 发第一条指令前先给存档拍快照";
+  }
+  const age = f.age === null || f.age === undefined ? 0 : f.age;
+  const mins = age < 1 ? (en ? "just now" : "刚刚") : (en ? age + " min ago" : age + " 分钟前");
+  return en ? "Fuse: " + f.stamp + " (" + mins + ")"
+            : "保险丝：" + f.stamp + "（" + mins + "）";
+}
 
 function setChip(text, state){ const el = $("#bridge"); if (el){ el.textContent = text; el.className = "chip " + state; } }
 function setHint(html){ const el = $("#bridgehint"); if (el) el.innerHTML = html; }
@@ -1361,9 +1384,12 @@ function setHint(html){ const el = $("#bridgehint"); if (el) el.innerHTML = html
 function refreshBridgeUI(){
   const en = isEn();
   if (bridgeOk){
+    const ft = fuseText();
     setChip(bridgeGame
       ? (en ? "Bridge: connected · " + bridgeGame : "发送桥：已连接 · " + bridgeGame)
       : (en ? "Bridge: connected (game not running)" : "发送桥：已连接（游戏没开）"), "on");
+    if (ft) setHint('&nbsp;<span style="color:var(--dim)">' + ft + '</span>');
+    else setHint("");
   } else if (bridgeErr){
     setChip(en ? "Bridge: offline" : "发送桥：未连接", "off");
     setHint(location.protocol === "file:"
@@ -1389,10 +1415,12 @@ async function pingBridge(){
     if (!bridgeOk) throw new Error("offline");
     bridgeErr = false;
     bridgeGame = info.game || null;
+    bridgeFuse = info.fuse || null;
   } catch(e){
     bridgeOk = false;
     bridgeErr = true;
     bridgeGame = null;
+    bridgeFuse = null;
   }
   refreshBridgeUI();
   cardRefs.forEach(r => r.refresh());
@@ -1410,11 +1438,47 @@ async function sendCmd(cmd){
   try {
     const res = await fetch(BRIDGE + "/send?cmd=" + encodeURIComponent(cmd), { cache: "no-store" });
     const info = await res.json();
-    if (info.ok){ toast((isEn() ? "Sent: " : "已发送：") + cmd); return true; }
+    if (info.ok){
+      if (info.stamp){
+        // the bridge snapshotted (or reused a snapshot) before sending
+        const en = isEn();
+        toast((en ? "Sent: " : "已发送：") + cmd + " · " +
+              (info.fuse === "fresh" ? (en ? "saved " + info.stamp : "已备份 " + info.stamp)
+                                     : (en ? "snapshot " + info.stamp : "快照 " + info.stamp)));
+        pingBridge();
+      } else {
+        toast((isEn() ? "Sent: " : "已发送：") + cmd);
+      }
+      return true;
+    }
     toast((isEn() ? "Not sent: " : "没发出去：") + (info.error || (isEn() ? "unknown error" : "未知错误")), true);
     return false;
   } catch(e){
     toast(isEn() ? "Send failed: the bridge did not answer" : "发送失败：桥没响应", true);
+    return false;
+  }
+}
+
+/* 「备份存档」按钮：不发送任何指令，只让桥拍一张快照 */
+async function fuseNow(){
+  if (!bridgeOk){
+    toast(isEn() ? "Bridge is offline: start start-bridge.cmd first"
+                 : "发送桥没开：先双击 start-bridge.cmd", true);
+    return false;
+  }
+  try {
+    const res = await fetch(BRIDGE + "/fuse", { cache: "no-store" });
+    const info = await res.json();
+    if (info.ok){
+      toast(isEn() ? "Snapshot " + info.stamp + " · " + Math.round(info.bytes / 1048576 * 10) / 10 + " MB"
+                   : "已备份 " + info.stamp + " · " + Math.round(info.bytes / 1048576 * 10) / 10 + " MB");
+      pingBridge();
+      return true;
+    }
+    toast((isEn() ? "Not saved: " : "没备份成：") + (info.error || (isEn() ? "unknown error" : "未知错误")), true);
+    return false;
+  } catch(e){
+    toast(isEn() ? "Snapshot failed: the bridge did not answer" : "备份失败：桥没响应", true);
     return false;
   }
 }
@@ -1761,6 +1825,9 @@ $("#lang").onclick = () => {
   applyUI();
   render();
 };
+
+const fuseBtn = $("#fusenow");
+if (fuseBtn) fuseBtn.onclick = () => { fuseNow(); };
 
 applyUI();
 render();
