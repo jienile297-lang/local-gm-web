@@ -157,8 +157,11 @@ the way back. Type `?lang=zh` if you would rather skip the click.
 
 ### Groups
 
-Cards are grouped into 12 sections; the search box matches Chinese, English command names
-and keywords.
+Cards are grouped into 12 sections; the search box matches Chinese, English command names,
+keywords, **and the names inside every dropdown**. Type `Aul's Uprising` or 奥尔的起义 and
+only `/item` is left, with a gold strip on the card saying which field it belongs to — click it
+and the card is filled in. A broad word like 优雅 lists every card that has it, each showing its own
+hit.
 
 | Group | Contents |
 |---|---|

@@ -116,6 +116,12 @@
   footer{max-width:1240px;margin:0 auto;padding:0 18px 40px;color:#6d7480;font-size:12px;line-height:1.8}
   footer code{color:var(--dim)}
   @media (max-width:600px){ .brand h1{font-size:15px} .card p{min-height:0} }
+.hit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px 10px;
+     border:1px solid #3d3520;border-radius:8px;background:linear-gradient(180deg,#1c1810,#151207);font-size:12px;color:var(--gold)}
+.hit .hlab{color:var(--dim);letter-spacing:.3px}
+.hit .hopt{font:12px/1 inherit;padding:5px 10px;border-radius:6px;border:1px solid #4c4023;
+     background:#251f12;color:var(--gold);cursor:pointer}
+.hit .hopt:hover{background:#332b18;border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -1818,6 +1824,9 @@ function renderCard(item){
   const desc = document.createElement("p");
   desc.textContent = en ? tDesc.replace(/`/g, "") : tDesc.replace(/`/g, "「");
 
+  // 搜索命中下拉选项时，这里给出「在哪张卡、哪个字段」并可直接点选填进去
+  const hit = document.createElement("div"); hit.className = "hit"; hit.style.display = "none";
+
   const fields = document.createElement("div"); fields.className = "fields";
   const preview = document.createElement("div"); preview.className = "preview";
   const codeEl = document.createElement("code");
@@ -1871,6 +1880,8 @@ function renderCard(item){
       if (state[fd.k] === undefined) state[fd.k] = fd.v;
       input.value = state[fd.k];
       input.onchange = () => { state[fd.k] = input.value; refresh(); };
+      // 点搜索命中项可能会改动这张卡的上层筛选，这里跟着 state 走
+      dyn.push({ fill: () => { const v = state[fd.k]; if (v !== undefined && input.value !== v) input.value = v; } });
     } else if (fd.ty === "combo"){
       input = document.createElement("input");
       input.type = "text";
@@ -1994,6 +2005,68 @@ function renderCard(item){
 
   fillDyn = () => { dyn.forEach(d => d.fill()); };
 
+  // ---- 选项索引：搜索框也能搜到卡片内部下拉里的名字（例如「奥尔的起义」）----
+  // 同一个下拉可能被好几个字段共用（/we 的词缀 1/2/3），这时把它们归成一条，点击时填第一个还空着的那个。
+  const optIndex = [];
+  const optSeen = {};
+  const optListId = new Map();                       // 选项列表对象 -> id
+  const listId = obj => { if (!optListId.has(obj)) optListId.set(obj, optListId.size); return optListId.get(obj); };
+  item.f.forEach(fd => {
+    if (fd.ty === "check") return;
+    if (!fd.o && !fd.oBy) return;
+    const fLabel = T(TR.L, fd.l);
+    const lists = [];
+    if (fd.o) lists.push({ grp: "", lid: listId(fd.o), list: fd.o });
+    if (fd.oBy) Object.keys(fd.oBy).forEach(k => lists.push({ grp: k, lid: listId(fd.oBy), list: fd.oBy[k] }));
+    lists.forEach(({ grp, lid, list }) => (list || []).forEach(v => {
+      const vEn = Array.isArray(v) ? v[0] : v;
+      if (!vEn) return;
+      const cn = Array.isArray(v) ? (v[1] || "") : "";
+      const alias = (Array.isArray(v) && v[2]) ? String(v[2]) : "";
+      const id = lid + "\u0001" + grp + "\u0001" + vEn;
+      if (!optSeen[id]) {
+        const show = en ? enDisp(vEn, cn) : (cn || vEn);
+        const o = { by: fd.by || "", grp, f: fLabel, en: vEn, cn, show, ks: [fd.k],
+                    text: [vEn, cn, alias].join(" ").toLowerCase() };
+        optSeen[id] = o; optIndex.push(o);
+      } else if (optSeen[id].ks.indexOf(fd.k) < 0) {
+        optSeen[id].ks.push(fd.k);   // 同一项被多个字段共用
+      }
+    }));
+  });
+  card._opts = optIndex;
+  card._mark = hits => {
+    hit.innerHTML = "";
+    if (!hits.length) { hit.style.display = "none"; return; }
+    hit.style.display = "";
+    const lab = document.createElement("span"); lab.className = "hlab";
+    lab.textContent = en ? ("in " + hits[0].f + ": ") : ("在「" + hits[0].f + "」里：");
+    hit.appendChild(lab);
+    hits.slice(0, 4).forEach(o => {
+      const b = document.createElement("button"); b.className = "hopt"; b.textContent = o.show;
+      b.title = en ? "click to fill it in" : "点一下填进卡片";
+      b.onclick = () => {
+        if (o.by && o.grp) state[o.by] = o.grp;   // /we 这种「先选光环再挑词缀」的卡，把上级一起设好
+        const ks = o.ks || [o.k];
+        // 同一条不重复填（/we 的词缀 1/2/3 共用一个下拉，填两次只会得到重复词缀）
+        if (ks.some(k => state[k] === o.en)) {
+          toast((en ? "Already in the card: " : "卡片里已经有了：") + o.show, true);
+          return;
+        }
+        const slot = ks.find(k => !state[k]) || ks[ks.length - 1];
+        state[slot] = o.en;
+        fillDyn(); refresh();
+        toast((en ? "Filled: " : "已填入：") + o.show);
+      };
+      hit.appendChild(b);
+    });
+    if (hits.length > 4) {
+      const more = document.createElement("span"); more.className = "hlab";
+      more.textContent = "+" + (hits.length - 4);
+      hit.appendChild(more);
+    }
+  };
+
   copyBtn.onclick = async () => {
     if (!refresh()) return;
     if (await copyText(card._cmd)) toast((isEn() ? "Copied: " : "已复制：") + card._cmd);
@@ -2004,8 +2077,8 @@ function renderCard(item){
 
   cardRefs.push({ refresh });
 
-  if (item.f.length) card.append(top, desc, fields, preview, btns);
-  else card.append(top, desc, preview, btns);
+  if (item.f.length) card.append(top, hit, desc, fields, preview, btns);
+  else card.append(top, hit, desc, preview, btns);
   refresh();
   return card;
 }
@@ -2033,19 +2106,33 @@ function render(){
 
 function filter(){
   const q = $("#q").value.trim().toLowerCase();
+  const en = isEn();
   const cards = [...document.querySelectorAll(".card")];
-  // 先按「标题 + 命令 + 分组」找，命中就只显示这些；
-  // 一张都没命中才退到说明文字里找（这样搜「仓库」不会再蹦出升华卡片）
+
+  // 三层，优先级从高到低：
+  //   1) 标题 / 指令名 / 分组  2) 卡片内部下拉里的选项（暗金名、光环名、升华名…）  3) 说明文字
+  // 高优先级有命中就不再往下找，这样搜「仓库」不会蹦出升华卡片，搜「奥尔的起义」能直接找到 /item。
   const primary = q === "" ? [] : cards.filter(c => c.dataset.primary.includes(q));
-  const secondary = (q === "" || primary.length) ? [] : cards.filter(c => c.dataset.search.includes(q));
-  const hit = q === "" ? cards : (primary.length ? primary : secondary);
-  cards.forEach(c => { c.hidden = q !== "" && !hit.includes(c); });
+  const byOpt = (q === "" || primary.length) ? [] : cards.filter(c => (c._opts || []).some(o => o.text.includes(q)));
+  const secondary = (q === "" || primary.length || byOpt.length) ? [] : cards.filter(c => c.dataset.search.includes(q));
+  const hit = q === "" ? cards : (primary.length ? primary : (byOpt.length ? byOpt : secondary));
+
+  cards.forEach(c => {
+    c.hidden = q !== "" && !hit.includes(c);
+    if (c._mark){
+      const opts = q === "" ? [] : (c._opts || []).filter(o => o.text.includes(q));
+      c._mark(c.hidden ? [] : opts);
+    }
+  });
+
   const tot = $("#total");
   if (tot){
     if (q === "") tot.textContent = DATA.length;
     else if (primary.length) tot.textContent = primary.length;
-    else tot.textContent = secondary.length ? secondary.length + (isEn() ? " (matched in descriptions)" : "（说明里匹配）") : 0;
+    else if (byOpt.length) tot.textContent = byOpt.length + (en ? " (matched in a dropdown)" : "（选项里匹配）");
+    else tot.textContent = secondary.length ? secondary.length + (en ? " (matched in descriptions)" : "（说明里匹配）") : 0;
   }
+
   document.querySelectorAll("h2.group").forEach(h => {
     const grid = h.nextElementSibling;
     const visible = grid && [...grid.children].some(c => !c.hidden);
@@ -2111,5 +2198,6 @@ renderQ();
 pingBridge();
 setInterval(pingBridge, 8000);
 </script>
+
 </body>
 </html>
