@@ -90,8 +90,7 @@ A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the
 | File | What it does |
 |---|---|
 | `LocalExile-panel.html` | **The panel.** 146 cards covering every Gateway command plus two mod commands. Fill in the fields, hit **Send**, and the command is typed into the in-game chat. Bilingual, toggle top-right; the first visit follows your browser language. |
-| `start-bridge.cmd` | Bridge launcher, opens the panel in **Chinese**. |
-| `start-bridge-en.cmd` | Same bridge, opens the panel in **English**. |
+| `start-bridge-en.cmd` | Bridge launcher. Opens the panel in **English**. |
 | `send-bridge.ps1` | The bridge itself, called by both `.cmd` files. A tiny `127.0.0.1:17777` service that focuses the game window, writes the clipboard and sends `Enter`/`Ctrl+V`/`Enter`. No memory reads, no protocol, no data. |
 | `Mods/we/we.cs` | Optional script mod adding `/we` (Watcher's Eye with aura mods of your choosing, correct unique icon and name) and `/sv` (Sublime Vision). |
 | `tools/lx-settings.py` | Edit the 142 world settings in `world.db` (XP, drops, monster density…), with an automatic backup. |
@@ -99,7 +98,7 @@ A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the
 
 ```
 1. Waypoint → Play, wait until you're standing in an area
-2. Double-click start-bridge.cmd (Chinese) or start-bridge-en.cmd (English); keep the black window open
+2. Double-click start-bridge-en.cmd; keep the black window open
 3. Click Send in the browser
 ```
 
