@@ -24,9 +24,10 @@ local-gm-web\
 ├─ README-EN.md              ← this file
 ├─ README.md                 ← repo front page (Chinese + English)
 ├─ GUIDE.md                  ← full Chinese manual (more detail)
-├─ LocalExile-panel.html     ← the panel, 144 commands, Chinese/English
+├─ LocalExile-panel.html     ← the panel: 144 Gateway commands + /we and /sv, Chinese/English
 │
 ├─ mod\gm-web-plus\          ← OPTION A: copy this whole folder into Mods\Binaries\
+├─ mod\we\                  ← the /we and /sv cards: Watcher's Eye / Sublime Vision
 │  ├─ mod.json
 │  ├─ GmWebPlusMod.cs        ← the Gateway compiles it; no .NET SDK needed
 │  ├─ panel.html             ← the same panel
@@ -44,7 +45,7 @@ local-gm-web\
 ## 2. Before you start
 
 1. LocalExile is installed and you can get in game. This guide assumes `D:\LocalExile`.
-2. The **`gm-commands`** mod is loaded — it provides every one of the 144 panel commands.
+2. The **`gm-commands`** mod is loaded — it provides 144 of the panel's cards. The `/we` and `/sv` cards need `mod\we\` as well (optional).
    Check: type `/commands` in chat; if a list appears, it's there.
 3. Windows PowerShell 5.1 (the built-in one is fine).
 4. Python 3 — **you do not need to install it.** LocalExile ships one at
@@ -146,7 +147,7 @@ labelled in the language it switches *to* — in English mode it carries a two-c
 Chinese label, the only non-English text on the page, so a Chinese reader can always find
 the way back. Type `?lang=zh` if you would rather skip the click.
 
-- Everything switches: titles, all 144 card names and descriptions, field labels,
+- Everything switches: titles, all 146 card names and descriptions, field labels,
   dropdown options, buttons, toasts, search placeholder.
 - **Commands are never translated.** `/set_level 90` stays `/set_level 90` — the server
   only understands the original spelling.

@@ -1,0 +1,11 @@
+{
+  "id": "we",
+  "name": "Watcher's Eye & Sublime Vision",
+  "description": "Builds a Watcher's Eye or a Sublime Vision from the aura mods you name: unique art and name, max rolled, /we and /sv.",
+  "author": "jienile297-lang",
+  "version": "1.0.0",
+  "compatibleClientVersions": ["0.6.1-beta"],
+  "kind": "feature",
+  "depends": ["Game"],
+  "leagues": "all"
+}

@@ -22,7 +22,7 @@ local-gm-web\
 ├─ GUIDE.md                  ← 你正在看的这份（中文手册）
 ├─ README-EN.md              ← 英文快速上手
 ├─ README.md                 ← 仓库首页（中英双语）
-├─ LocalExile-panel.html     ← 主面板，144 条指令，中英双语（右上角切换）
+├─ LocalExile-panel.html     ← 主面板，144 条 Gateway 指令 + /we /sv 两张卡，中英双语
 │
 ├─ mod\gm-web-plus\          ← 【A 方案】整个文件夹拷进 Mods\Binaries\ 就行
 │  ├─ mod.json
@@ -31,6 +31,11 @@ local-gm-web\
 │  ├─ lx-backup.py           ← 保险丝
 │  ├─ settings.json          ← 端口 / 保险丝开关
 │  └─ README.md              ← mod 自己的说明（英文，提 PR 用）
+│
+├─ mod\we\                  ← 【可选】/we 与 /sv 两张卡用的 mod（守望之眼 / 崇高愿景）
+│  ├─ we.cs                  ← Gateway 自己编译
+│  ├─ mod.json
+│  └─ README.md
 │
 ├─ start-bridge.cmd          ← 【B 方案】双击它。中文面板
 ├─ start-bridge-en.cmd       ← 同上，打开就是英文面板
@@ -47,6 +52,7 @@ local-gm-web\
 1. **LocalExile 已经装好并能进游戏**，角色已经站在城里。
    本机的安装位置是 `D:\LocalExile`，下面都以它为例。
 2. **`gm-commands` mod 已加载**。面板里 144 条指令全部由它提供，没有它面板只能干看。
+   `/we` 和 `/sv` 那两张卡另外需要 `mod\we\`（可选，不装就只是那两个下拉不生效）。
    验证方法：游戏聊天里输入 `/commands`，能列出指令就说明它在。
 3. **PowerShell 5.1**（Windows 自带的那个就行，不用装 7）。
 4. **Python 3 —— 不需要自己装。** LocalExile 自带一份 `Tools\python\python.exe`，桥的
@@ -199,7 +205,7 @@ LocalExile send bridge is up
 **第一次打开时跟浏览器语言走**：系统或浏览器是中文就进中文，其他语言一律进英文。
 之后你手动点过按钮，就以你的选择为准（存在浏览器里，下次打开还是上次那个）。
 
-- 切换范围是**全部**：标题、144 张卡的名称与说明、字段标签、下拉选项、按钮、提示、搜索框占位符。
+- 切换范围是**全部**：标题、146 张卡的名称与说明、字段标签、下拉选项、按钮、提示、搜索框占位符。
 - **指令本身不翻译**。`/set_level 90` 切到英文模式还是 `/set_level 90`——指令是服务器认的，翻了就发不出去。
 - 已经填进卡片的值、待发送队列、当前搜索词，切换时都保留。
 - 选择记在浏览器里（`localStorage`），下次打开还是上次的语言。
@@ -209,9 +215,9 @@ LocalExile send bridge is up
 
 英文模式下唯一还显示中文的地方就是那个「中文」按钮——它得让你能切回来。
 
-### 面板上的 144 张卡 vs 服务器实际指令
+### 面板上的 146 张卡 vs 服务器实际指令
 
-卡片是按本机 Gateway 导出的 144 条指令做的，一条不差。
+其中 144 张是按本机 Gateway 导出的 144 条指令做的，一条不差；另加 `/we`、`/sv` 两张由 `mod\we\` 提供的卡。
 不同的 LocalExile 版本指令可能增减，以游戏里 `/commands` 的输出为准。
 
 ---
