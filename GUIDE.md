@@ -253,7 +253,8 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 | 面板顶部灯是灰的「未连接」 | 桥没起。双击 `start-bridge.cmd`，别关那个黑窗口 |
 | 灯绿了但点了发送没反应 | 游戏窗口开着别的面板（如选项、ESC 菜单）。先按两下 `Esc` 关掉再发 |
 | 桥回 `game not running` | 游戏没开，或 `Game.patched.exe` 的窗口标题不含 "Path of Exile" |
-| 桥回 `port 17777 被占用` | 已经有一个桥在跑了。关掉旧窗口，或改用 `-Port 17778` |
+| 又双击了一次 `start-bridge.cmd` | 不会报错：桥发现自己那个端口上已经有一座，直接打开它的面板然后退出。旧窗口关掉即可 |
+| 桥说 `Port 17777 is taken by something that is not a bridge` | 端口被别的程序占了。按提示换端口：`start-bridge.cmd -Port 17778` |
 | 指令发出去了，聊天里回 `Unknown command` | 那个 mod 没加载。先 `/commands` 看看有没有这条 |
 | `lx-settings.py` 报 `cannot write` | 服务还在跑。退出游戏、等服务停掉再改 |
 | 切了英文又变回中文 | 语言记在浏览器里，换个浏览器/清了缓存就回到默认中文；点一次按钮重新选即可，或用 `?lang=en` 锁住 |

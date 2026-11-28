@@ -295,12 +295,57 @@ $script:FusePy     = $null
 if ($FuseKeep -lt 1) { $FuseKeep = 1 }
 if ($FuseMinutes -lt 0) { $FuseMinutes = 0 }
 
+# Is a bridge already answering on this port? If so, just show that one and leave
+# it running: a second double-click should open the panel, not print an error.
+function Test-BridgeOn([int]$port) {
+  try {
+    $client = [System.Net.Sockets.TcpClient]::new()
+    $ok = $client.ConnectAsync("127.0.0.1", $port).Wait(600)
+    if (-not $ok -or -not $client.Connected) { $client.Close(); return $null }
+    $stream = $client.GetStream()
+    $stream.ReadTimeout = 1500
+    $req = [Text.Encoding]::ASCII.GetBytes("GET /ping HTTP/1.1`r`nHost: 127.0.0.1`r`nConnection: close`r`n`r`n")
+    $stream.Write($req, 0, $req.Length)
+    # the reply arrives in pieces: headers first, then the body. Read until close.
+    $ms = New-Object System.IO.MemoryStream
+    $buf = New-Object byte[] 4096
+    while ($true) {
+      $n = $stream.Read($buf, 0, $buf.Length)
+      if ($n -le 0) { break }
+      $ms.Write($buf, 0, $n)
+    }
+    $client.Close()
+    $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
+    $ms.Dispose()
+    if (-not $text) { return $null }
+    if ($text -notmatch '"ok"\s*:\s*true') { return $null }
+    return $text
+  } catch { return $null }
+}
+
+$existing = Test-BridgeOn $Port
+if ($existing) {
+  Write-Host ""
+  Write-Host ("  A bridge is already running on port " + $Port + ".") -ForegroundColor Green
+  Write-Host "  Reusing it; this window can be closed." -ForegroundColor Green
+  $url = "http://127.0.0.1:" + $Port + "/"
+  if ($Lang) { $url = $url + "?lang=" + $Lang }
+  if (-not $NoOpen) { try { Start-Process $url } catch { } }
+  Write-Host ("    panel   " + $url)
+  Write-Host ""
+  Start-Sleep -Seconds 2
+  exit 0
+}
+
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 try { $listener.Start() }
 catch {
   Write-Host ""
-  Write-Host ("  port " + $Port + " is not available: " + $_.Exception.Message) -ForegroundColor Red
-  Write-Host "  another bridge may already be running." -ForegroundColor Yellow
+  Write-Host ("  Port " + $Port + " is taken by something that is not a bridge.") -ForegroundColor Red
+  Write-Host "  Pick another port, for example:" -ForegroundColor Yellow
+  Write-Host ("    start-bridge.cmd -Port 17778") -ForegroundColor Yellow
+  Write-Host "  Or find the process holding it:" -ForegroundColor Yellow
+  Write-Host ("    netstat -ano | findstr :" + $Port) -ForegroundColor Yellow
   Write-Host ""
   Read-Host "press Enter to close"
   exit 1

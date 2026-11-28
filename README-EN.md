@@ -183,7 +183,8 @@ The script looks for `..\data\world.db` relative to itself. Override with
 | Light is grey, "not connected" | Bridge isn't running. Double-click a bridge launcher, keep the window open |
 | Green light but Send does nothing | Another window is focused in game (options, Esc menu). Press `Esc` twice, retry |
 | Bridge says `game not running` | Game closed, or `Game.patched.exe` has no window titled "Path of Exile" |
-| Bridge says port 17777 in use | Another bridge is running. Close it, or start with `-Port 17778` |
+| Double-clicked the launcher twice | It notices a bridge is already on that port, opens its panel and exits. No error |
+| Bridge says `Port 17777 is taken by something that is not a bridge` | Something else owns the port. Use `start-bridge.cmd -Port 17778` |
 | Panel opens in the wrong language | Your browser language set it, or an earlier click is remembered. Use the top-right language button, or `?lang=` |
 | Chat replies `Unknown command` | The `gm-commands` mod isn't loaded. Type `/commands` and check |
 | `lx-settings.py` says `cannot write` | Server still running. Quit the game, wait for it to stop |
