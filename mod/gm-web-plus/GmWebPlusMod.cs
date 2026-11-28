@@ -23,16 +23,26 @@ using GameServer.Modding;
 
 public sealed class GmWebPlusMod : IMod, IDisposable
 {
-    const int Port = 6111;
     const string Version = "1.0.0";
+
+    // Settings (settings.json). The port is a setting so this mod can run beside gm-web, which serves 6111.
+    sealed record Choices(int Port, bool Fuse, int FuseMinutes, int Keep);
+    Choices choices = new(6111, true, 10, 12);
+    int Port => choices.Port;
+    int FuseMinutes => choices.FuseMinutes;
+
+    static Choices Clamp(Choices c) => c with
+    {
+        Port = Math.Clamp(c.Port, 1024, 65535),
+        FuseMinutes = Math.Clamp(c.FuseMinutes, 0, 1440),
+        Keep = Math.Clamp(c.Keep, 1, 200),
+    };
 
     IModContext mod = null!;
     CancellationTokenSource? stopping;
     TcpListener? listener;
     string folder = "";
 
-    // The fuse: one snapshot is reused for this many minutes, so a queue of twenty commands writes one snapshot.
-    const int FuseMinutes = 10;
     DateTime fuseAt = DateTime.MinValue;
     string fuseStamp = "";
     long fuseBytes;
@@ -50,6 +60,7 @@ public sealed class GmWebPlusMod : IMod, IDisposable
     {
         mod = context;
         folder = context.Folder ?? "";
+        choices = Clamp(mod.Settings<Choices>());
         stopping = new CancellationTokenSource();
         var bound = new TcpListener(IPAddress.Loopback, Port);
         try { bound.Start(); }
@@ -65,7 +76,9 @@ public sealed class GmWebPlusMod : IMod, IDisposable
 
     async Task Serve(TcpListener listener, CancellationToken cancelled)
     {
-        mod.Log($"the GM page is at http://127.0.0.1:{Port}/  (fuse: snapshot before the first command, reused {FuseMinutes} min)");
+        mod.Log(choices.Fuse
+            ? $"the GM page is at http://127.0.0.1:{Port}/  (fuse: snapshot before the first command, reused {FuseMinutes} min)"
+            : $"the GM page is at http://127.0.0.1:{Port}/  (fuse off: /fuse still snapshots on demand)");
         while (!cancelled.IsCancellationRequested)
         {
             TcpClient client;
@@ -96,9 +109,17 @@ public sealed class GmWebPlusMod : IMod, IDisposable
             string path = target.Split('?')[0];
             string query = target.Contains('?') ? target[(target.IndexOf('?') + 1)..] : "";
 
+            // Loopback only, one machine's own page: a request whose Host is not ours came from a page that
+            // resolved another name to this port (DNS rebinding), and a POST carrying a foreign Origin from another
+            // site. Both are refused, so a site the player visits cannot run commands in game.
             string? host = Header(head, "Host"), origin = Header(head, "Origin");
-            if (host is not ("127.0.0.1:6111" or "localhost:6111")
-                || method == "POST" && origin is not (null or "http://127.0.0.1:6111" or "http://localhost:6111"))
+            string ours1 = $"127.0.0.1:{Port}", ours2 = $"localhost:{Port}";
+            bool hostOk = host is not null && (host.Equals(ours1, StringComparison.OrdinalIgnoreCase)
+                                              || host.Equals(ours2, StringComparison.OrdinalIgnoreCase));
+            bool originOk = origin is null
+                || origin.Equals("http://" + ours1, StringComparison.OrdinalIgnoreCase)
+                || origin.Equals("http://" + ours2, StringComparison.OrdinalIgnoreCase);
+            if (!hostOk || method == "POST" && !originOk)
             { await Write(stream, 403, "text/plain", "forbidden"u8.ToArray()); return; }
 
             byte[] body = BodyAfter(request);
@@ -145,7 +166,8 @@ public sealed class GmWebPlusMod : IMod, IDisposable
         // The fuse: give the saves a snapshot before anything is run, once per window. A failed snapshot does not
         // stop the command -- it is reported instead, so a broken Python cannot lock the panel.
         string fuse = "off";
-        if (DateTime.UtcNow - fuseAt > TimeSpan.FromMinutes(FuseMinutes))
+        if (!choices.Fuse) fuse = "off";
+        else if (choices.FuseMinutes <= 0 || DateTime.UtcNow - fuseAt > TimeSpan.FromMinutes(choices.FuseMinutes))
         {
             var result = await Snapshot();
             fuse = result.Ok ? "fresh" : "failed";
@@ -203,7 +225,7 @@ public sealed class GmWebPlusMod : IMod, IDisposable
                 CreateNoWindow = true,
                 WorkingDirectory = Environment.CurrentDirectory,
             };
-            foreach (string arg in new[] { script, "--db", Path.Combine(Environment.CurrentDirectory, "data"), "--keep", "12", "--label", "gm-web-plus" })
+            foreach (string arg in new[] { script, "--db", Path.Combine(Environment.CurrentDirectory, "data"), "--keep", choices.Keep.ToString(), "--label", "gm-web-plus" })
                 psi.ArgumentList.Add(arg);
 
             using var process = Process.Start(psi);

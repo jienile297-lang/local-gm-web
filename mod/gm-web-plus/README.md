@@ -36,13 +36,7 @@ D:\LocalExile\Mods\Binaries\gm-web-plus\
   GmWebPlusMod.cs
   panel.html          ← the page it serves
   lx-backup.py        ← the fuse, called through the shipped Python
-  settings.json       ← port, fuse on/off, reuse window, how many to keep
 ```
-
-The panel also works without this mod: the same `panel.html` is in the
-[local-gm-web](https://github.com/jienile297-lang/local-gm-web) repo, where `send-bridge.ps1` serves it on `:17777`
-and types commands into the game window instead. The page probes `:6111` then `:17777`, so either backend works and
-installing both does not confuse it.
 
 Restart LocalExile, or wait for the hot reload (~0.4 s) if it is already running. The log says:
 
@@ -63,7 +57,7 @@ Restart LocalExile, or wait for the hot reload (~0.4 s) if it is already running
 | `GET` | `/ping` | `{ok, version, port, mod, game, fuse:{on,stamp,age,window,bytes,where}}` |
 | `GET` | `/fuse` | snapshot the saves now, without running anything |
 | `GET` | `/send?cmd=/pos` | run one command |
-| `POST` | `/run` | same, command in the body — what gm-web's page calls, so its page works here too |
+| `POST` | `/run` | same, command in the body |
 
 Loopback only. A request whose `Host` is not `127.0.0.1:6111` is a DNS-rebinding page and gets 403; so does a `POST`
 carrying a foreign `Origin`. With nobody in game, `/send` answers 503.
@@ -102,8 +96,33 @@ Tools\python\python.exe lx-backup.py --db D:\LocalExile\data --restore 20261128-
 144 cards, one per command `GameServer.Gateway.exe commands` reports, in 12 groups, with a zh/en switch in the top
 right. Save snapshots, queue commands, copy them, send them.
 
-It talks to this mod over `:6111`, so **there is no separate bridge process and no `.cmd` to keep open** — that was
-what `send-bridge.ps1` did, and it is gone. Open `http://127.0.0.1:6111/` and the panel is there.
+It talks to this mod over `:6111`, so **there is no separate bridge process and no `.cmd` to keep open**. Open
+`http://127.0.0.1:6111/` and the panel is there.
+
+The panel is served from `panel.html` beside `mod.json`, so it can be replaced without touching the mod — the same
+arrangement gm-web has with `gm.html` in the LocalExile folder. To use **another** panel, put it there;
+[gm-web](../gm-web/)'s own page is not one of them, because it builds its tables from `/names` and `/tp`, which this
+mod does not serve.
+
+## The same panel without this mod
+
+`panel.html` also runs on its own. In [local-gm-web](https://github.com/jienile297-lang/local-gm-web) the same file
+ships with `send-bridge.ps1`, which serves it on `:17777` and types commands into the game window with a clipboard
+paste instead of running them on the server. The page asks `:6111` first, then `:17777`, so a player who installs
+both gets the mod and a player who installs neither of them just uses Copy. Nothing in this folder depends on that
+repo, and vice versa.
+
+## Settings
+
+| Setting | Default | Does |
+|---|---|---|
+| `port` | 6111 | The loopback port the page is served on. Set another one to run beside `gm-web`, which serves 6111 by default, and open `http://127.0.0.1:<port>/`. |
+| `fuse` | true | Snapshot the saves before the first command is run. `/fuse` snapshots on demand either way. |
+| `fuseMinutes` | 10 | How long one snapshot serves the commands that follow it, so a queue of twenty writes one file. `0` snapshots before every command. |
+| `keep` | 12 | Snapshots kept; older ones are removed. Each is about 1.8 MB. |
+
+Settings are read when the mod loads: a change needs `/mod_reload gm-web-plus`, and a changed `port` needs the servers
+restarted.
 
 ## Compatibility
 
