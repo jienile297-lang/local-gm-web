@@ -14,7 +14,7 @@
 
 ## 这是什么
 
-给 [LocalExile](https://github.com/LocalExile/LocalExile)（流放之路 3.29.3c/3.29.3d 本地服务端）做的一套 GM 网页工具：144 条 Gateway 指令 + `/we` `/sv` 两张卡，填参数、点「发送」，指令就在游戏里执行。
+给 [LocalExile](https://github.com/LocalExile/LocalExile)（流放之路 3.29.3c/3.29.3d 本地服务端）做的一套 GM 网页工具：144 条 Gateway 指令做成 145 张卡 + `/we` `/sv` 两张，共 147 张，填参数、点「发送」，指令就在游戏里执行。
 
 同一份面板，**两种后端**：
 
@@ -30,7 +30,7 @@
 
 **面板自己会找后端**：双击 html 打开时，先探 `:6111`（mod），没响应再探 `:17777`（桥），都没有就退回复制模式（点「复制」自己回游戏 `Ctrl+V`）。所以两种都装也不会冲突，装哪个都能用。
 
-**搜索能搜到下拉里的名字**：输入「奥尔的起义」或 `Aul's Uprising`，只剩 `/item` 一张卡，卡上一条金色提示条写明命中在哪个字段，点一下自动填进去；搜「优雅」会列出 `/item` `/gem` `/timeless` `/we` `/sv` 五张卡各标注自己的那一条。
+**搜索能搜到下拉里的名字**：输入「奥尔的起义」或 `Aul's Uprising`，只剩「发暗金」一张卡，卡上一条金色提示条写明命中在哪个字段，点一下自动填进去；搜「优雅」会列出「发暗金」 `/gem` `/timeless` `/we` `/sv` 五张卡各标注自己的那一条。
 
 ## 两种装法
 
@@ -82,7 +82,7 @@ D:\LocalExile\Mods\Binaries\gm-web-plus\
 
 | 文件 | 作用 |
 |---|---|
-| `LocalExile-panel.html` | **主面板**。144 条 Gateway 指令 + `/we` `/sv`，中英双语，右上角切换，首次打开跟浏览器语言走。自动识别两种后端。 |
+| `LocalExile-panel.html` | **主面板**。147 张卡（144 条 Gateway 指令 + 「发暗金」专用卡 + `/we` `/sv`），中英双语，右上角切换，首次打开跟浏览器语言走。自动识别两种后端。 |
 | `mod/gm-web-plus/` | **A 方案的全部内容**，原样拷进 `Mods\Binaries\` 即可。 |
 | `mod/we/` | `/we` 和 `/sv` 两张卡用的 mod：按词缀生成守望之眼 / 崇高愿景。默认满 roll，去掉勾可以逐条填数值。 |
 | `start-bridge.cmd` / `start-bridge-en.cmd` | **B 方案的启动器**，中/英文面板。 |
@@ -140,7 +140,7 @@ python tools\lx-backup.py --db D:\LocalExile\data --restore 20261128-141559
 ## 兼容性
 
 - LocalExile **0.6.1-beta**（客户端 3.29.3c / 3.29.3d），Windows。
-- 144 张卡对应本机导出的 144 条 Gateway 指令，一条不差；再加 `/we`、`/sv` 两张（需 `mod/we/`）。换版本时指令可能增减，以游戏内 `/commands` 为准。
+- 144 张卡对应本机导出的 144 条 Gateway 指令，一条不差；「发暗金」是把 `/item` 拆出的专用卡，发的仍是 `/item <名> max`；再加 `/we`、`/sv` 两张（需 `mod/we/`）。换版本时指令可能增减，以游戏内 `/commands` 为准。
 - A 方案是脚本 mod，Gateway 自己编译，不需要 .NET SDK，也不需要 LocalExile 源码。
 
 ## 许可
@@ -156,7 +156,7 @@ LocalExile 与 Grinding Gear Games 无关，本项目仅供本地游玩与学习
 ## English
 
 A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the local Path of Exile 3.29.3 server:
-144 Gateway commands plus `/we` and `/sv`. Fill in the fields, hit **Send**, and it runs in game.
+144 Gateway commands as 145 cards, plus `/we` and `/sv` -- 147 in all. Fill in the fields, hit **Send**, and it runs in game.
 
 The same panel, **two backends** — install whichever you prefer, or both:
 
@@ -192,7 +192,7 @@ protocol, no data.
 
 | File | What it does |
 |---|---|
-| `LocalExile-panel.html` | **The panel.** 144 Gateway commands + `/we` `/sv`, bilingual, auto-detects both backends. |
+| `LocalExile-panel.html` | **The panel.** 147 cards (144 Gateway commands, with `/item` split into gear and uniques, plus `/we` and `/sv`), bilingual, auto-detects both backends. |
 | `mod/gm-web-plus/` | **Option A**, copied whole into `Mods\Binaries\`. |
 | `mod/we/` | the mod behind the `/we` and `/sv` cards: a Watcher's Eye or Sublime Vision from the mods you name |
 | `start-bridge-en.cmd` / `send-bridge.ps1` | **Option B**, the launcher and the bridge itself. |

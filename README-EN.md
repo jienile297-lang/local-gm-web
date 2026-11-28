@@ -24,7 +24,7 @@ local-gm-web\
 ├─ README-EN.md              ← this file
 ├─ README.md                 ← repo front page (Chinese + English)
 ├─ GUIDE.md                  ← full Chinese manual (more detail)
-├─ LocalExile-panel.html     ← the panel: 144 Gateway commands + /we and /sv, Chinese/English
+├─ LocalExile-panel.html     ← the panel: 147 cards, Chinese/English
 │
 ├─ mod\gm-web-plus\          ← OPTION A: copy this whole folder into Mods\Binaries\
 ├─ mod\we\                  ← the /we and /sv cards: Watcher's Eye / Sublime Vision
@@ -45,7 +45,7 @@ local-gm-web\
 ## 2. Before you start
 
 1. LocalExile is installed and you can get in game. This guide assumes `D:\LocalExile`.
-2. The **`gm-commands`** mod is loaded — it provides 144 of the panel's cards. The `/we` and `/sv` cards need `mod\we\` as well (optional); those two roll max by default and take a value per affix once you untick max roll.
+2. The **`gm-commands`** mod is loaded — it provides 144 of the panel's cards (145 cards: `/item` is split into gear and uniques). The `/we` and `/sv` cards need `mod\we\` as well (optional); those two roll max by default and take a value per affix once you untick max roll.
    Check: type `/commands` in chat; if a list appears, it's there.
 3. Windows PowerShell 5.1 (the built-in one is fine).
 4. Python 3 — **you do not need to install it.** LocalExile ships one at
@@ -147,7 +147,7 @@ labelled in the language it switches *to* — in English mode it carries a two-c
 Chinese label, the only non-English text on the page, so a Chinese reader can always find
 the way back. Type `?lang=zh` if you would rather skip the click.
 
-- Everything switches: titles, all 146 card names and descriptions, field labels,
+- Everything switches: titles, all 147 card names and descriptions, field labels,
   dropdown options, buttons, toasts, search placeholder.
 - **Commands are never translated.** `/set_level 90` stays `/set_level 90` — the server
   only understands the original spelling.
@@ -159,7 +159,7 @@ the way back. Type `?lang=zh` if you would rather skip the click.
 
 Cards are grouped into 12 sections; the search box matches Chinese, English command names,
 keywords, **and the names inside every dropdown**. Type `Aul's Uprising` or 奥尔的起义 and
-only `/item` is left, with a gold strip on the card saying which field it belongs to — click it
+only the unique card is left, with a gold strip on the card saying which field it belongs to — click it
 and the card is filled in. A broad word like 优雅 lists every card that has it, each showing its own
 hit.
 

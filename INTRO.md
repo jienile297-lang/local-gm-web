@@ -13,7 +13,7 @@ browser, click **Send**, and it runs in game.
 
 LocalExile ships with a GM mod that lets you type commands like `/set_level 90` or
 `/item Mageblood max` into chat. That works, but you have to remember 144 command names and
-their arguments. This project puts a face on it: a single HTML file with **146 command cards
+their arguments. This project puts a face on it: a single HTML file with **147 command cards
 across 12 groups**, in **Chinese and English**, each one a small form with dropdowns and a
 live preview of the exact command it will send.
 
@@ -53,7 +53,7 @@ shutdown).
 
 | file | what it does |
 |---|---|
-| `LocalExile-panel.html` | the panel — 144 commands + `/we` `/sv`, 12 groups, zh/en |
+| `LocalExile-panel.html` | the panel — 147 cards (144 commands + gear/uniques split + `/we` `/sv`), 12 groups, zh/en |
 | `mod/gm-web-plus/` | **option A**: the mod, compiled by the Gateway, no .NET SDK needed |
 | `send-bridge.ps1` | **option B**: HTTP on loopback, keyboard paste, the fuse |
 | `start-bridge-en.cmd` / `start-bridge.cmd` | one double-click, opens the panel |
@@ -78,7 +78,7 @@ Built against LocalExile **0.6.1-beta** (client 3.29.3c / 3.29.3d). MIT licensed
 
 LocalExile 自带一个 GM mod，可以在聊天框里敲 `/set_level 90`、`/item Mageblood max` 这类
 指令。能用，但 144 条指令的名字和参数得自己记。这个项目给它套了层界面：一个 HTML 文件，
-**146 张指令卡、12 个分组、中英双语**，每张卡就是一个小表单，下拉选好参数，下面就实时显示
+**147 张指令卡、12 个分组、中英双语**，每张卡就是一个小表单，下拉选好参数，下面就实时显示
 它将要发送的那条完整指令。
 
 ### 两种装法
@@ -112,7 +112,7 @@ GM 指令是即时且不可撤销的。`/set_level` 直接改写角色，下拉�
 
 | 文件 | 作用 |
 |---|---|
-| `LocalExile-panel.html` | 面板本体，144 条指令 + `/we` `/sv`、12 组、中英切换 |
+| `LocalExile-panel.html` | 面板本体，147 张卡（144 条指令 + 装备/暗金拆分 + `/we` `/sv`）、12 组、中英切换 |
 | `mod/gm-web-plus/` | **A 方案**：mod 本体，Gateway 自己编译，不用 .NET SDK |
 | `send-bridge.ps1` | **B 方案**：本地 HTTP、模拟键盘粘贴、保险丝 |
 | `start-bridge-en.cmd` / `start-bridge.cmd` | 双击一个就行，自动开面板 |
