@@ -3,6 +3,7 @@ param(
   [string]$Root = $PSScriptRoot,
   [int]$Delay = 120,
   [string]$Page = "",
+  [ValidateSet("", "zh", "en")][string]$Lang = "",
   [switch]$NoOpen
 )
 
@@ -116,6 +117,18 @@ function Send-Json($stream, $obj) {
   Send-Response $stream 200 "application/json; charset=utf-8" ([Text.Encoding]::UTF8.GetBytes($json))
 }
 
+function Send-Redirect($stream, [string]$location) {
+  $head = "HTTP/1.1 302 Found`r`n" +
+          "Location: $location`r`n" +
+          "Content-Length: 0`r`n" +
+          "Access-Control-Allow-Origin: *`r`n" +
+          "Cache-Control: no-store`r`n" +
+          "Connection: close`r`n`r`n"
+  $hb = [Text.Encoding]::ASCII.GetBytes($head)
+  $stream.Write($hb, 0, $hb.Length)
+  $stream.Flush()
+}
+
 $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 try { $listener.Start() }
 catch {
@@ -129,7 +142,7 @@ catch {
 
 $pagePath = Join-Path $Root $Page
 if (-not $Page -or -not (Test-Path $pagePath)) {
-  # the panel's name is Chinese; pick it by its ASCII prefix so this script stays ASCII-only
+  # the panel is LocalExile-panel.html; the LocalExile-* prefix also matches older copies
   $hit = Get-ChildItem $Root -Filter "LocalExile-*.html" -File -ErrorAction SilentlyContinue |
          Sort-Object Length -Descending |
          Select-Object -First 1
@@ -152,8 +165,11 @@ Write-Host "  The character must already be in game: the Gateway runs these comm
 Write-Host "  Close this window or press Ctrl+C to stop."
 Write-Host ""
 
+if ($Lang) { Write-Host ("    lang    " + $Lang + "  (the page opens in this language)") }
 if (-not $NoOpen -and $pagePath -and (Test-Path $pagePath)) {
-  try { Start-Process ("http://127.0.0.1:" + $Port + "/") } catch { }
+  $url = "http://127.0.0.1:" + $Port + "/"
+  if ($Lang) { $url = $url + "?lang=" + $Lang }
+  try { Start-Process $url } catch { }
 }
 
 try {
@@ -201,7 +217,11 @@ try {
         }
       }
       elseif ($path -eq "/" -or $path -eq "/index.html") {
-        if (Test-Path $pagePath) {
+        # -Lang pins the panel's language: send the browser to /?lang=xx once, then serve.
+        if ($Lang -and $query -notmatch '(^|&)lang=') {
+          Send-Redirect $stream ("/?lang=" + $Lang)
+        }
+        elseif (Test-Path $pagePath) {
           Send-Response $stream 200 "text/html; charset=utf-8" ([IO.File]::ReadAllBytes($pagePath))
         } else {
           Send-Response $stream 404 "text/plain; charset=utf-8" ([Text.Encoding]::UTF8.GetBytes("panel not found"))

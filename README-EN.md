@@ -11,14 +11,15 @@ Built for LocalExile **0.6.1-beta** (client 3.29.3c / 3.29.3d) on Windows.
 ## 1. What's in the box
 
 ```
-LocalExile-GM工具箱\
+LocalExile-gm-wbe\
 ├─ README-EN.md              ← this file
-├─ 使用教程.md                ← full Chinese manual (more detail)
-├─ 启动发送桥.cmd             ← double-click this. The bridge = the wire between panel and game
-├─ send-bridge.ps1           ← the bridge itself (called by the .cmd, don't run by hand)
-├─ LocalExile-修改面板.html    ← the panel, 146 commands, Chinese/English (toggle top-right)
-├─ 热门暗金.html / .md        ← 1392 unique items, click a row to copy /item <name> max
-├─ 工具\lx-settings.py        ← edit world settings (XP, drops, monster density…) in world.db
+├─ README.md                 ← repo front page (Chinese + English)
+├─ GUIDE.md                  ← full Chinese manual (more detail)
+├─ LocalExile-panel.html     ← the panel, 146 commands, Chinese/English
+├─ start-bridge-en.cmd       ← double-click this. Opens the panel in English
+├─ 启动发送桥.cmd             ← same thing, opens the panel in Chinese
+├─ send-bridge.ps1           ← the bridge itself (called by the .cmd files)
+├─ tools\lx-settings.py      ← edit world settings (XP, drops, monster density…)
 └─ Mods\we\we.cs             ← optional. Provides /we and /sv
 ```
 
@@ -43,16 +44,18 @@ is standing in an area.
 > The panel only types into the chat box. The Gateway executes the command,
 > so **your character must be online** or nothing happens.
 
-**Step 2 — double-click `启动发送桥.cmd`.** A black window appears:
+**Step 2 — double-click `start-bridge-en.cmd`.** A black window appears:
 
 ```
 LocalExile send bridge is up
   panel   http://127.0.0.1:17777/
   listen  127.0.0.1:17777  (loopback only)
-  page    ...\LocalExile-修改面板.html
+  page    ...\LocalExile-panel.html
+    lang    en  (the page opens in this language)
 ```
 
-It also opens the panel in your browser. Keep that window open — closing it kills the bridge.
+It also opens the panel in your browser — in English, because the launcher passes
+`-Lang en`. Keep that window open; closing it kills the bridge.
 
 **Step 3 — click Send on a card.** The status light at the top should be green:
 `Bridge: connected · Path of Exile (pid xxxxx)`.
@@ -66,22 +69,25 @@ Prefer not to send? Click **Copy** and press Ctrl+V yourself. Sending several? C
 
 ## 4. Using the panel
 
-### Switching language
+### Language
+
+The panel **follows your browser on the first visit**: a Chinese browser opens it in
+Chinese, every other language opens it in English. After that, whatever you picked wins.
 
 The **`EN` / `中文` button in the top-right** swaps the whole page instantly, no reload.
 
 | Currently | Button shows | Becomes |
 |---|---|---|
-| Chinese (default) | `EN` | English UI |
+| Chinese | `EN` | English UI |
 | English | `中文` | Chinese UI |
 
 - Everything switches: titles, all 146 card names and descriptions, field labels,
   dropdown options, buttons, toasts, search placeholder.
-- **Commands are never translated.** `/set_level 90` stays `/set_level 90` in English mode —
-  the server only understands the original spelling.
-- Values already typed into cards, the send queue and the current search term all survive the switch.
+- **Commands are never translated.** `/set_level 90` stays `/set_level 90` — the server
+  only understands the original spelling.
+- Values already typed into cards, the send queue and the current search term all survive.
 - The choice is remembered in `localStorage`. Force it with a URL parameter:
-  `...LocalExile-修改面板.html?lang=en` or `?lang=zh` (handy for shortcuts).
+  `...LocalExile-panel.html?lang=en` or `?lang=zh` (handy for shortcuts).
 
 ### Groups
 
@@ -140,15 +146,15 @@ So "choose the mods" *and* "keep the unique icon" at the same time requires a sc
 ```
 
 - `/we` with two mods = normal ilvl 85 version; with three = ilvl 86.
-  Always includes the three implicits: max energy shield +(4-6)%, max life +(4-6)%, max mana +(4-6)%,
-  everything rolled at the top of its range.
+  Always includes the three implicits: max energy shield +(4-6)%, max life +(4-6)%,
+  max mana +(4-6)%, everything rolled at the top of its range.
 - `/sv` gives "aura effects on you increased (20-40)%" plus that aura's signature effect,
   and disables your other aura skills — exactly like the real item.
 - Both are ordinary chat commands; you can type them without the panel.
 
 ---
 
-## 6. `工具\lx-settings.py`: world settings
+## 6. `tools\lx-settings.py`: world settings
 
 The panel edits your **character**; this edits the **world** — XP rate, drop rates,
 monster density, socket caps, gold rate, 142 keys in total.
@@ -176,16 +182,16 @@ The script looks for `..\data\world.db` relative to itself. Override with
 
 | Symptom | Fix |
 |---|---|
-| Light is grey, "not connected" | Bridge isn't running. Double-click `启动发送桥.cmd`, keep the window open |
+| Light is grey, "not connected" | Bridge isn't running. Double-click a bridge launcher, keep the window open |
 | Green light but Send does nothing | Another window is focused in game (options, Esc menu). Press `Esc` twice, retry |
 | Bridge says `game not running` | Game closed, or `Game.patched.exe` has no window titled "Path of Exile" |
 | Bridge says port 17777 in use | Another bridge is running. Close it, or start with `-Port 17778` |
+| Panel opens in the wrong language | Your browser language set it, or an earlier click is remembered. Use the `EN`/`中文` button, or `?lang=` |
 | Chat replies `Unknown command` | That mod isn't loaded. Type `/commands` and check |
 | `/we` doesn't know an id | Run `/we list`; watch for trailing underscores (`__`, `_`) and case |
 | `/we` gives a plain white jewel | You used `/item_give` — that path can't set the unique art |
 | `lx-settings.py` says `cannot write` | Server still running. Quit the game, wait for it to stop |
 | `we.cs` edits have no effect | Check `D:\LocalExile\logs\live-gateway.log` for `[mods] we not loaded:` (compile error with line/column) |
-| Language flips back to Chinese | It's stored per browser; click the button again or use `?lang=en` |
 
 Logs: server `D:\LocalExile\logs\live-gateway.log`, client `D:\LocalExile\Client\logs\Client.txt`,
 bridge — the black window's text.

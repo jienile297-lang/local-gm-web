@@ -8,3 +8,9 @@ backups/
 # 本机配置
 data/
 Client/
+
+# scratch
+_*.py
+_*.js
+_*.html
+!.gitignore

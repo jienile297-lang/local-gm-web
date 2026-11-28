@@ -6,7 +6,7 @@
 
 不碰服务端代码 · 只在本机回环 · 中英双语
 
-[English](#english) · [使用教程](使用教程.md)
+[English](#english) · [中文手册](GUIDE.md) · [English guide](README-EN.md)
 
 </div>
 
@@ -18,12 +18,14 @@
 
 | 文件 | 作用 |
 |---|---|
-| `LocalExile-修改面板.html` | **主面板**。146 张卡片，覆盖本机 Gateway 的全部指令 + 2 条 mod 指令。填参数 → 点「发送」→ 指令自动打进游戏。中英双语，右上角切换。 |
-| `启动发送桥.cmd` / `send-bridge.ps1` | **发送桥**。本机 `127.0.0.1:17777` 上一个小服务，负责「把指令粘进游戏」。只做三件事：找到游戏窗口、写剪贴板、发 `Enter`/`Ctrl+V`/`Enter`。不读内存、不碰协议。 |
-| `热门暗金.html` / `.md` | 1392 件暗金速查表，点一行复制 `/item <英文名> max`。清单从本机 `world.db` 逐条生成，所以每件都真能发出来。 |
+| `LocalExile-panel.html` | **主面板**。146 张卡片，覆盖本机 Gateway 的全部指令 + 2 条 mod 指令。填参数 → 点「发送」→ 指令自动打进游戏。中英双语，右上角切换；首次打开跟浏览器语言走。 |
+| `启动发送桥.cmd` | **发送桥启动器（中文）**。双击，面板以中文打开。 |
+| `start-bridge-en.cmd` | **发送桥启动器（英文）**。双击，面板以英文打开。 |
+| `send-bridge.ps1` | 桥的本体，由上面两个 `.cmd` 调用。在 `127.0.0.1:17777` 上提供一个小服务，负责「把指令粘进游戏」：找到游戏窗口、写剪贴板、发 `Enter`/`Ctrl+V`/`Enter`。不读内存、不碰协议。 |
 | `Mods/we/we.cs` | 可选脚本 mod。提供 `/we`（自选光环词缀的守望之眼）和 `/sv`（崇高愿景），带正确的暗金图标与名字。 |
 | `tools/lx-settings.py` | 改 `world.db` 里的世界参数（经验、掉落、怪物密度…共 142 个键），改前自动备份。 |
-| `使用教程.md` | 完整中文手册，含故障对照表。 |
+| `GUIDE.md` | 完整中文手册，含故障对照表。 |
+| `README-EN.md` | 英文快速上手。 |
 
 ## 三步跑起来
 
@@ -35,7 +37,14 @@
 
 前提：LocalExile **0.6.1-beta**、`gm-commands` mod 已加载（游戏里输入 `/commands` 能列出指令）、Windows PowerShell 5.1。
 
-详细说明见 **[使用教程.md](使用教程.md)**，英文见 **[README-EN.md](README-EN.md)**。
+详细说明见 **[GUIDE.md](GUIDE.md)**，英文见 **[README-EN.md](README-EN.md)**。
+
+## 语言
+
+- 面板首次打开时**跟浏览器语言走**：中文环境进中文，其余进英文。
+- 右上角 `EN` / `中文` 按钮随时切换，选择记在浏览器里。
+- `?lang=en` / `?lang=zh` 可以强制锁定；`start-bridge-en.cmd` 就是靠这个把面板锁成英文的。
+- **指令本身不翻译**：`/set_level 90` 永远是 `/set_level 90`，服务器只认这个。
 
 ## 和官方 `gm-web` mod 的区别
 
@@ -45,7 +54,7 @@
 |---|---|---|
 | 需要开服 | 是，页面由 mod 在 `:6111` 提供 | **否**，`file://` 双击就能开，桥可选 |
 | 执行方式 | 服务端直接跑命令 | 模拟键盘粘贴，和自己手打完全等价 |
-| 语言 | 有 `I18N` 骨架，实际只翻了少数几处 | 146 卡全覆盖，中英可切 |
+| 语言 | 有 `I18N` 骨架，实际只翻了少数几处 | 146 卡全覆盖，中英可切，跟随浏览器 |
 | 卡片内容 | 按服务器能力发现生成 | 按本机 `commands` 导出逐条手写，带参数说明与默认值 |
 | 守望之眼/崇高愿景 | 不支持 | `/we`、`/sv` 自选词缀 + 暗金图标 |
 
@@ -78,18 +87,24 @@ LocalExile 与 Grinding Gear Games 无关，本项目仅供本地游玩与学习
 
 A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the local Path of Exile 3.29.3 server.
 
-- **`LocalExile-修改面板.html`** — the panel: 146 cards covering every Gateway command plus two mod commands. Fill in the fields, hit **Send**, and the command is typed into the in-game chat. Bilingual (Chinese/English), toggle in the top-right corner.
-- **`启动发送桥.cmd` / `send-bridge.ps1`** — the bridge: a tiny `127.0.0.1:17777` service that focuses the game window, writes the clipboard and sends `Enter`/`Ctrl+V`/`Enter`. No memory reads, no protocol, no data.
-- **`热门暗金.html` / `.md`** — 1392 unique items; click a row to copy `/item <name> max`. Generated from your own `world.db`, so every entry really exists on your server.
-- **`Mods/we/we.cs`** — optional script mod adding `/we` (Watcher's Eye with aura mods of your choosing, correct unique icon and name) and `/sv` (Sublime Vision).
-- **`tools/lx-settings.py`** — edit the 142 world settings in `world.db` (XP, drops, monster density…), with an automatic backup.
+| File | What it does |
+|---|---|
+| `LocalExile-panel.html` | **The panel.** 146 cards covering every Gateway command plus two mod commands. Fill in the fields, hit **Send**, and the command is typed into the in-game chat. Bilingual, toggle top-right; the first visit follows your browser language. |
+| `启动发送桥.cmd` | Bridge launcher, opens the panel in **Chinese**. |
+| `start-bridge-en.cmd` | Bridge launcher, opens the panel in **English**. |
+| `send-bridge.ps1` | The bridge itself, called by both `.cmd` files. A tiny `127.0.0.1:17777` service that focuses the game window, writes the clipboard and sends `Enter`/`Ctrl+V`/`Enter`. No memory reads, no protocol, no data. |
+| `Mods/we/we.cs` | Optional script mod adding `/we` (Watcher's Eye with aura mods of your choosing, correct unique icon and name) and `/sv` (Sublime Vision). |
+| `tools/lx-settings.py` | Edit the 142 world settings in `world.db` (XP, drops, monster density…), with an automatic backup. |
+| `GUIDE.md` / `README-EN.md` | The full manual in Chinese / this quick start in English. |
 
 ```
 1. Waypoint → Play, wait until you're standing in an area
-2. Double-click 启动发送桥.cmd (keep the black window open)
+2. Double-click start-bridge-en.cmd (keep the black window open)
 3. Click Send in the browser
 ```
 
-Requires LocalExile **0.6.1-beta** on Windows, with the `gm-commands` mod loaded. Full guide: [README-EN.md](README-EN.md).
+Requires LocalExile **0.6.1-beta** on Windows, with the `gm-commands` mod loaded.
+
+**Language:** the panel follows your browser on the first visit (Chinese browser → Chinese, anything else → English), the `EN` / `中文` button switches it, and `?lang=en` pins it. Commands themselves are never translated — the server only understands the original spelling.
 
 MIT licensed. Not affiliated with Grinding Gear Games; local play and education only.

@@ -10,15 +10,15 @@
 ## 一、包里有什么
 
 ```
-LocalExile-GM工具箱\
-├─ 使用教程.md               ← 你正在看的这份
-├─ README-EN.md              ← 同一份说明的英文版（给英文界面的朋友）
-├─ 启动发送桥.cmd            ← 双击它。桥 = 面板和游戏之间的那根线
-├─ send-bridge.ps1           ← 桥的本体（.cmd 会调用它，不用手动跑）
-├─ LocalExile-修改面板.html   ← 主面板，146 条指令，中英双语（右上角切换）
-├─ 热门暗金.html             ← 暗金速查表，1392 件，点一下复制 /item xxx max
-├─ 热门暗金.md               ← 同上，markdown 版，方便整段复制
-├─ 工具\
+LocalExile-gm-wbe\
+├─ GUIDE.md                  ← 你正在看的这份（中文手册）
+├─ README-EN.md              ← 英文快速上手
+├─ README.md                 ← 仓库首页（中英双语）
+├─ LocalExile-panel.html     ← 主面板，146 条指令，中英双语（右上角切换）
+├─ 启动发送桥.cmd            ← 双击它。中文面板
+├─ start-bridge-en.cmd       ← 同上，打开就是英文面板
+├─ send-bridge.ps1           ← 桥的本体（两个 .cmd 都调用它，不用手动跑）
+├─ tools\
 │  └─ lx-settings.py         ← 改 world.db 里的世界参数（经验、掉落、怪物…）
 └─ Mods\
    └─ we\
@@ -57,11 +57,15 @@ LocalExile-GM工具箱\
 LocalExile send bridge is up
   panel   http://127.0.0.1:17777/
   listen  127.0.0.1:17777  (loopback only)
-  page    ...\LocalExile-修改面板.html
+  page    ...\LocalExile-panel.html
+    lang    zh  (the page opens in this language)
 ```
 
 它同时会**自动用浏览器打开面板**。这个窗口**别关**，关了桥就断了。
 （想关的时候直接关窗口或按 Ctrl+C。）
+
+> 英文用户双击 **`start-bridge-en.cmd`**，面板会直接以英文打开。
+> 两个 `.cmd` 只差一个 `-Lang` 参数，桥本身完全一样。
 
 ### 第 3 步：在面板上点「发送」
 
@@ -117,15 +121,19 @@ LocalExile send bridge is up
 
 | 当前 | 按钮显示 | 点一下变成 |
 |---|---|---|
-| 中文（默认） | `EN` | 英文界面 |
+| 中文 | `EN` | 英文界面 |
 | 英文 | `中文` | 中文界面 |
+
+**第一次打开时跟浏览器语言走**：系统或浏览器是中文就进中文，其他语言一律进英文。
+之后你手动点过按钮，就以你的选择为准（存在浏览器里，下次打开还是上次那个）。
 
 - 切换范围是**全部**：标题、146 张卡的名称与说明、字段标签、下拉选项、按钮、提示、搜索框占位符。
 - **指令本身不翻译**。`/set_level 90` 切到英文模式还是 `/set_level 90`——指令是服务器认的，翻了就发不出去。
 - 已经填进卡片的值、待发送队列、当前搜索词，切换时都保留。
 - 选择记在浏览器里（`localStorage`），下次打开还是上次的语言。
-- 想强制指定语言，在地址后面加参数：`...修改面板.html?lang=en` 或 `?lang=zh`，
+- 想强制指定语言，在地址后面加参数：`...LocalExile-panel.html?lang=en` 或 `?lang=zh`，
   这个写法适合做桌面快捷方式或者发给别人时锁定语言。
+  用 `start-bridge-en.cmd` 启动时，桥会自动带上 `?lang=en`。
 
 英文模式下唯一还显示中文的地方就是那个「中文」按钮——它得让你能切回来。
 
@@ -202,28 +210,13 @@ Gateway 会**自动热加载**（大约 0.4 秒），不需要重启服务、不
 
 ---
 
-## 六、`热门暗金.html` 怎么用
-
-- 打开即可，不需要桥（但桥开着就能直接「发送」）。
-- 1392 件暗金，按部位筛选（腰带/项链/戒指/头盔/胸甲/手套/鞋子/盾/单手/双手/弓/箭袋/药剂/珠宝）。
-- 搜索支持英文名、中文名、底材（比如搜 `onyx` 找所有玛瑙戒指）。
-- **点整行 = 复制 `/item <英文名> max`**，回游戏 Ctrl+V 就行。
-- 悬停出现三个按钮：「复制」「名」（只复制英文名）「发送」。
-- 标着 `enc` 的是「只从特定遭遇掉落」的（如猎首的某些变体、神圣之石），但**指令直接生成不受限制**。
-- 想找热门？顶部有「热门 228」筛选，是本机数据里比较常用的一批。
-
-清单是**从你这台服务器的 `world.db` 逐条生成的**，所以列表里的每一件都能真的发出来。
-网上那些热门榜里的 Foulborn / Enshrouded / Vestigial 变体本服没有，不要照着抄。
-
----
-
-## 七、`工具\lx-settings.py`：改世界参数
+## 六、`tools\lx-settings.py`：改世界参数
 
 面板改的是**角色**，这个脚本改的是**世界**——经验倍率、掉落倍率、怪物密度、插槽上限、金币倍率等，一共 142 个键。
 
 ### 用法
 
-在 `工具` 文件夹里打开 PowerShell：
+在 `tools` 文件夹里打开 PowerShell：
 
 ```powershell
 python lx-settings.py --list                  # 全部 142 个键
@@ -271,7 +264,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 八、出问题怎么办
+## 七、出问题怎么办
 
 | 现象 | 原因 / 解决 |
 |---|---|
@@ -293,7 +286,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 九、安全边界
+## 八、安全边界
 
 - 桥**只监听 127.0.0.1**，外网连不进来。
 - 桥只做三件事：找游戏窗口、写剪贴板、发 `Enter` / `Ctrl+V` / `Enter`。
@@ -305,7 +298,7 @@ python lx-settings.py --set experience_multiplier=3 --dry-run    # 只看不写
 
 ---
 
-## 十、一分钟速查
+## 九、一分钟速查
 
 ```
 1. Waypoint → Play → 进游戏站城里

@@ -1497,7 +1497,12 @@ const TR = {"T":{"Deepwater 航程":"Deepwater Voyage","Delve 图表字段":"Del
 
 /* ---------- 语言 ---------- */
 const LKEY = "lex-lang-v1";
+/* 1) ?lang= wins  2) a saved click wins  3) otherwise the browser decides: Chinese -> zh, anything else -> en. */
 let LANG = "zh";
+try {
+  const nl = (navigator.languages && navigator.languages[0]) || navigator.language || "zh";
+  LANG = /^zh/i.test(nl) ? "zh" : "en";
+} catch(e){}
 try { const s = localStorage.getItem(LKEY); if (s === "en" || s === "zh") LANG = s; } catch(e){}
 try {
   const ql = new URLSearchParams(location.search).get("lang");
@@ -1606,7 +1611,7 @@ function refreshBridgeUI(){
     setChip(en ? "Bridge: offline" : "发送桥：未连接", "off");
     setHint(location.protocol === "file:"
       ? (en
-          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs <b>启动发送桥.cmd</b> running; then open http://127.0.0.1:17777</span>'
+          ? '&nbsp;<span style="color:var(--gold)">One-click sending needs <b>start-bridge-en.cmd</b> running; then open http://127.0.0.1:17777</span>'
           : '　<span style="color:var(--gold)">想一键发送：先双击 <b>启动发送桥.cmd</b>，再打开 http://127.0.0.1:17777</span>')
       : (en
           ? '&nbsp;<span style="color:var(--red)">The bridge is not responding; check whether its console window is still open.</span>'
@@ -1641,7 +1646,7 @@ async function pingBridge(){
 async function sendCmd(cmd){
   if (!cmd) return false;
   if (!bridgeOk){
-    toast(isEn() ? "Bridge is offline: start 启动发送桥.cmd, then open http://127.0.0.1:17777"
+    toast(isEn() ? "Bridge is offline: start start-bridge-en.cmd, then open http://127.0.0.1:17777"
                  : "发送桥没开：双击「启动发送桥.cmd」，再打开 http://127.0.0.1:17777", true);
     return false;
   }
@@ -1980,7 +1985,7 @@ $("#manualcopy").onclick = async () => {
 $("#manual").addEventListener("keydown", e => { if (e.key === "Enter") $("#manualsend").click(); });
 $("#sendnext").onclick = async () => {
   if (!queue.length){ toast(isEn() ? "The queue is empty" : "队列是空的", true); return; }
-  if (!bridgeOk){ toast(isEn() ? "Bridge is offline: start 启动发送桥.cmd first" : "发送桥没开：先双击「启动发送桥.cmd」", true); return; }
+  if (!bridgeOk){ toast(isEn() ? "Bridge is offline: start start-bridge-en.cmd first" : "发送桥没开：先双击「启动发送桥.cmd」", true); return; }
   const ok = await sendCmd(queue[0]);
   if (!ok) return;
   queue.shift(); saveQ(); renderQ();
