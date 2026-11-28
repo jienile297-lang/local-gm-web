@@ -104,6 +104,6 @@ A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the
 
 Requires LocalExile **0.6.1-beta** on Windows, with the `gm-commands` mod loaded.
 
-**Language:** the panel follows your browser on the first visit (Chinese browser → Chinese, anything else → English), the `EN` / `中文` button switches it, and `?lang=en` pins it. Commands themselves are never translated — the server only understands the original spelling.
+**Language:** the panel follows your browser on the first visit (Chinese browser → Chinese, anything else → English), the button in the top-right switches it, and `?lang=en` pins it. Commands themselves are never translated — the server only understands the original spelling.
 
 MIT licensed. Not affiliated with Grinding Gear Games; local play and education only.
