@@ -1,0 +1,95 @@
+<div align="center">
+
+# LocalExile GM 工具箱
+
+**浏览器里点一下，指令就进游戏聊天框。**
+
+不碰服务端代码 · 只在本机回环 · 中英双语
+
+[English](#english) · [使用教程](使用教程.md)
+
+</div>
+
+---
+
+## 这是什么
+
+给 [LocalExile](https://github.com/LocalExile/LocalExile)（流放之路 3.29.3c/3.29.3d 本地服务端）做的一套 GM 网页工具：
+
+| 文件 | 作用 |
+|---|---|
+| `LocalExile-修改面板.html` | **主面板**。146 张卡片，覆盖本机 Gateway 的全部指令 + 2 条 mod 指令。填参数 → 点「发送」→ 指令自动打进游戏。中英双语，右上角切换。 |
+| `启动发送桥.cmd` / `send-bridge.ps1` | **发送桥**。本机 `127.0.0.1:17777` 上一个小服务，负责「把指令粘进游戏」。只做三件事：找到游戏窗口、写剪贴板、发 `Enter`/`Ctrl+V`/`Enter`。不读内存、不碰协议。 |
+| `热门暗金.html` / `.md` | 1392 件暗金速查表，点一行复制 `/item <英文名> max`。清单从本机 `world.db` 逐条生成，所以每件都真能发出来。 |
+| `Mods/we/we.cs` | 可选脚本 mod。提供 `/we`（自选光环词缀的守望之眼）和 `/sv`（崇高愿景），带正确的暗金图标与名字。 |
+| `tools/lx-settings.py` | 改 `world.db` 里的世界参数（经验、掉落、怪物密度…共 142 个键），改前自动备份。 |
+| `使用教程.md` | 完整中文手册，含故障对照表。 |
+
+## 三步跑起来
+
+```
+1. Waypoint → Play，角色站进城里
+2. 双击 启动发送桥.cmd（黑色窗口别关）
+3. 浏览器里点「发送」
+```
+
+前提：LocalExile **0.6.1-beta**、`gm-commands` mod 已加载（游戏里输入 `/commands` 能列出指令）、Windows PowerShell 5.1。
+
+详细说明见 **[使用教程.md](使用教程.md)**，英文见 **[README-EN.md](README-EN.md)**。
+
+## 和官方 `gm-web` mod 的区别
+
+[LocalExile-Mods 的 `gm-web`](https://github.com/LocalExile/LocalExile-Mods/tree/main/mods/gm-web) 同样提供网页发指令，走的是服务端 `Program.Commands`。本工具有意走了另一条路：
+
+| | gm-web（官方 mod） | 本工具箱 |
+|---|---|---|
+| 需要开服 | 是，页面由 mod 在 `:6111` 提供 | **否**，`file://` 双击就能开，桥可选 |
+| 执行方式 | 服务端直接跑命令 | 模拟键盘粘贴，和自己手打完全等价 |
+| 语言 | 有 `I18N` 骨架，实际只翻了少数几处 | 146 卡全覆盖，中英可切 |
+| 卡片内容 | 按服务器能力发现生成 | 按本机 `commands` 导出逐条手写，带参数说明与默认值 |
+| 守望之眼/崇高愿景 | 不支持 | `/we`、`/sv` 自选词缀 + 暗金图标 |
+
+两者可以共存，互不冲突（端口 6111 与 17777 不重叠）。
+
+## 安全边界
+
+- 桥**只监听 `127.0.0.1`**，外网连不进来。
+- 桥只做三件事：找窗口、写剪贴板、发按键。**不读游戏内存，不算任何数据，不碰协议。**
+- 面板是单文件 HTML，无外链、无统计、不联网（除了访问本机 17777）。可以直接右键看源码。
+- `we.cs` 是几十行纯 C#，只调用 Gateway 公开的 mod API，只注册两条聊天指令。
+- `lx-settings.py` 改本机 `world.db`，改前自动备份，只写数字。
+
+## 兼容性
+
+- LocalExile **0.6.1-beta**（客户端 3.29.3c / 3.29.3d），Windows。
+- 146 张卡对应本机导出的 144 条 Gateway 指令 + `/we` + `/sv`。换版本时指令可能增减，以游戏内 `/commands` 为准。
+
+## 许可
+
+MIT。LocalExile 本身是 GPL-2.0；本仓库不包含任何 LocalExile 源码，只通过它公开的 mod API 与聊天指令交互。
+
+LocalExile 与 Grinding Gear Games 无关，本项目仅供本地游玩与学习。
+
+---
+
+<a id="english"></a>
+
+## English
+
+A GM web toolkit for [LocalExile](https://github.com/LocalExile/LocalExile), the local Path of Exile 3.29.3 server.
+
+- **`LocalExile-修改面板.html`** — the panel: 146 cards covering every Gateway command plus two mod commands. Fill in the fields, hit **Send**, and the command is typed into the in-game chat. Bilingual (Chinese/English), toggle in the top-right corner.
+- **`启动发送桥.cmd` / `send-bridge.ps1`** — the bridge: a tiny `127.0.0.1:17777` service that focuses the game window, writes the clipboard and sends `Enter`/`Ctrl+V`/`Enter`. No memory reads, no protocol, no data.
+- **`热门暗金.html` / `.md`** — 1392 unique items; click a row to copy `/item <name> max`. Generated from your own `world.db`, so every entry really exists on your server.
+- **`Mods/we/we.cs`** — optional script mod adding `/we` (Watcher's Eye with aura mods of your choosing, correct unique icon and name) and `/sv` (Sublime Vision).
+- **`tools/lx-settings.py`** — edit the 142 world settings in `world.db` (XP, drops, monster density…), with an automatic backup.
+
+```
+1. Waypoint → Play, wait until you're standing in an area
+2. Double-click 启动发送桥.cmd (keep the black window open)
+3. Click Send in the browser
+```
+
+Requires LocalExile **0.6.1-beta** on Windows, with the `gm-commands` mod loaded. Full guide: [README-EN.md](README-EN.md).
+
+MIT licensed. Not affiliated with Grinding Gear Games; local play and education only.

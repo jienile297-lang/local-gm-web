@@ -1,0 +1,12 @@
+# 归一化行尾：仓库里存 LF，检出时按平台
+* text=auto eol=lf
+
+# Windows 批处理必须是 CRLF，否则 cmd 解析异常
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# 二进制
+*.png binary
+*.jpg binary
+*.zip binary
+*.exe binary
