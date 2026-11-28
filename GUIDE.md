@@ -9,7 +9,7 @@
 ## 一、包里有什么
 
 ```
-LocalExile-gm-wbe\
+local-gm-web\
 ├─ GUIDE.md                  ← 你正在看的这份（中文手册）
 ├─ README-EN.md              ← 英文快速上手
 ├─ README.md                 ← 仓库首页（中英双语）

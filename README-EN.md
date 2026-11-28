@@ -10,7 +10,7 @@ Built for LocalExile **0.6.1-beta** (client 3.29.3c / 3.29.3d) on Windows.
 ## 1. What's in the box
 
 ```
-LocalExile-gm-wbe\
+local-gm-web\
 ├─ README-EN.md              ← this file
 ├─ README.md                 ← repo front page (Chinese + English)
 ├─ GUIDE.md                  ← full Chinese manual (more detail)
